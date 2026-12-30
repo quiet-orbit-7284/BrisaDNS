@@ -204,7 +204,7 @@ unsafe fn site_result(mut r: *mut Result, mut alternate: i32) -> *mut u16 {
 }
 
 unsafe extern "C" fn game_worker(mut unused: *mut u8) -> u32 {
-    { unused; };
+    let _ = unused;
     flush_cache();
     g_gameTest.flushed = DnsFlushResolverCache();
     g_diag.path = check_path();

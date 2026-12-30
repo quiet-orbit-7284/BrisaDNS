@@ -265,22 +265,22 @@ unsafe fn panel_services(mut dc: *mut u8) {
     wsprintfW((&raw mut title as *mut u16), w!("Serviços    %u / 24"), g_book.count);
     card(dc, 236i32, 84i32, 262i32, 572i32);
     card(dc, 514i32, 84i32, 534i32, 572i32);
-    label(dc, rect(258i32, 106i32, 221i32, 33i32), 3i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), (&raw mut title as *mut u16), 0i32);
-    fillbox(dc, rect(257i32, 148i32, 220i32, 1i32), ((if (g_options.dark != 0) { ((((2768201i32 & 255i32) << 16i32) | (2768201i32 & 65280i32)) | ((2768201i32 >> 16i32) & 255i32)) } else { ((((14476776i32 & 255i32) << 16i32) | (14476776i32 & 65280i32)) | ((14476776i32 >> 16i32) & 255i32)) }) as u32));
-    label(dc, rect(536i32, 105i32, 486i32, 26i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), w!("Nome do atalho"), 0i32);
+    label(dc, rect(258i32, 106i32, 221i32, 33i32), 3i32, (cor_ink() as u32), (&raw mut title as *mut u16), 0i32);
+    fillbox(dc, rect(257i32, 148i32, 220i32, 1i32), (cor_line() as u32));
+    label(dc, rect(536i32, 105i32, 486i32, 26i32), 1i32, (cor_ink() as u32), w!("Nome do atalho"), 0i32);
     field(dc, 536i32, 137i32, 486i32);
-    label(dc, rect(536i32, 191i32, 486i32, 26i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), w!("Modelo de serviço"), 0i32);
+    label(dc, rect(536i32, 191i32, 486i32, 26i32), 1i32, (cor_ink() as u32), w!("Modelo de serviço"), 0i32);
     let mut next: i32 = address_mode(SVURL);
-    label(dc, rect(536i32, 275i32, 486i32, 26i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), (if (next != 0) { w!("ID do NextDNS   ·   6 caracteres ou URL DoH") } else { w!("Endereço do DNS") }), 0i32);
+    label(dc, rect(536i32, 275i32, 486i32, 26i32), 1i32, (cor_ink() as u32), (if (next != 0) { w!("ID do NextDNS   ·   6 caracteres ou URL DoH") } else { w!("Endereço do DNS") }), 0i32);
     field(dc, 536i32, 307i32, 486i32);
-    label(dc, rect(536i32, 360i32, 486i32, 26i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), w!("IPs do servidor   ·   separados por espaço"), 0i32);
+    label(dc, rect(536i32, 360i32, 486i32, 26i32), 1i32, (cor_ink() as u32), w!("IPs do servidor   ·   separados por espaço"), 0i32);
     field(dc, 536i32, 392i32, 486i32);
     if (next != 0) {
-        label(dc, rect(536i32, 448i32, 393i32, 26i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), w!("Nome enviado ao NextDNS   ·   opcional"), 0i32);
+        label(dc, rect(536i32, 448i32, 393i32, 26i32), 1i32, (cor_ink() as u32), w!("Nome enviado ao NextDNS   ·   opcional"), 0i32);
         field(dc, 536i32, 486i32, 289i32);
     } else {
-        label(dc, rect(536i32, 468i32, 486i32, 26i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), (if (g_editing < 0i32) { w!("Salvar cria um atalho na tela de conexão.") } else { w!("Salvar move o atalho para o início da lista.") }), 0i32);
-        label(dc, rect(536i32, 498i32, 486i32, 26i32), 7i32, ((if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) as u32), w!("Regras e proteção são compartilhadas por todos os serviços."), 0i32);
+        label(dc, rect(536i32, 468i32, 486i32, 26i32), 1i32, (cor_ink() as u32), (if (g_editing < 0i32) { w!("Salvar cria um atalho na tela de conexão.") } else { w!("Salvar move o atalho para o início da lista.") }), 0i32);
+        label(dc, rect(536i32, 498i32, 486i32, 26i32), 7i32, (cor_sub() as u32), w!("Regras e proteção são compartilhadas por todos os serviços."), 0i32);
     }
-    fillbox(dc, rect(536i32, 564i32, 486i32, 1i32), ((if (g_options.dark != 0) { ((((2768201i32 & 255i32) << 16i32) | (2768201i32 & 65280i32)) | ((2768201i32 >> 16i32) & 255i32)) } else { ((((14476776i32 & 255i32) << 16i32) | (14476776i32 & 65280i32)) | ((14476776i32 >> 16i32) & 255i32)) }) as u32));
+    fillbox(dc, rect(536i32, 564i32, 486i32, 1i32), (cor_line() as u32));
 }

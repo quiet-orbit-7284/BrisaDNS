@@ -1,5 +1,5 @@
 unsafe extern "C" fn perform_probe(mut param: *mut u8) -> u32 {
-    { param; };
+    let _ = param;
     let mut q: [u8; 300] = unsafe { core::mem::zeroed::<[u8; 300]>() };
     let mut a: [u8; 65535] = unsafe { core::mem::zeroed::<[u8; 65535]>() };
     let mut n: i32 = makequery((&raw mut q as *mut u8), (&raw mut g_probe.name as *mut i8), g_probe.type_, 20842i32);
@@ -1152,8 +1152,8 @@ unsafe extern "C" fn window_proc(mut w: *mut u8, mut m: u32, mut wp: u64, mut lp
                 return 1i64;
             },
             307 | 308 | 309 | 312 => {
-                SetBkColor((wp as usize as *mut u8), ((if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) as u32));
-                SetTextColor((wp as usize as *mut u8), ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32));
+                SetBkColor((wp as usize as *mut u8), (cor_paper() as u32));
+                SetTextColor((wp as usize as *mut u8), (cor_ink() as u32));
                 return (g_white as usize as i64);
             },
             273 => {
@@ -1264,7 +1264,9 @@ pub unsafe extern "C" fn win_start() {
     if ((argc == 2i32) && (weq((*(argv).wrapping_offset(1isize)), w!("--restore")) != 0)) {
         ExitProcess(helper(core::ptr::null_mut::<u16>(), 0u32, 0u32, 0u32, core::ptr::null_mut::<u16>(), 0u32, 0i32));
     }
+    let carga = argc == 2 && weq(*argv.add(1), w!("--autoteste-carga")) != 0;
     let mut quietTest: i32 = (((argc == 2i32) && (weq((*(argv).wrapping_offset(1isize)), w!("--autoteste-ci")) != 0)) as i32);
+    if carga { quietTest = 1; }
     let mut wsa: [u8; 512] = unsafe { core::mem::zeroed::<[u8; 512]>() };
     if (WSAStartup(514u16, (&raw mut wsa as *mut u8)) != 0) {
         if (quietTest != 0) {
@@ -1307,7 +1309,14 @@ pub unsafe extern "C" fn win_start() {
             MessageBoxW(core::ptr::null_mut::<u8>(), w!("Falha ao conferir os ícones ou o modelo NextDNS. Extraia novamente o aplicativo."), w!("Brisa DNS"), 16u32);
             ExitProcess(4u32);
         }
-        let mut ok: i32 = (((start_engine(1i32, 5354i32) != 0) && (loopcheck(1i32, 5354i32) != 0)) as i32);
+        // Teste isolado em loopback. O nome de prova nunca vai ao provedor.
+        let mut ok = start_engine(1, 5354);
+        let rounds = if carga {600} else {1};
+        for _ in 0..rounds {
+            if ok == 0 {break}
+            ok = loopcheck(1, 5354);
+            if carga {Sleep(20);}
+        }
         stop_engine();
         {
             let mut j: i32 = 0i32;
@@ -1384,7 +1393,7 @@ pub unsafe extern "C" fn win_start() {
             i += 1;
         }
     }
-    g_white = CreateSolidBrush(((if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) as u32));
+    g_white = CreateSolidBrush((cor_paper() as u32));
     let mut wc: Class = Class { style: 3u32, proc: (window_proc as *const () as *mut u8), inst: g_instance, icon: LoadIconW(g_instance, (1u64 as usize as *mut u16)), cursor: LoadCursorW(core::ptr::null_mut::<u8>(), (32512u64 as usize as *mut u16)), name: w!("BrisaDNS.Native"), ..unsafe { core::mem::zeroed::<Class>() } };
     if !((RegisterClassW((&raw mut wc)) != 0)) {
         ExitProcess(4u32);

@@ -27,7 +27,7 @@ unsafe fn valid_candidate(mut p: *mut Plan) -> i32 {
 }
 
 unsafe extern "C" fn test_change(mut unused: *mut u8) -> u32 {
-    { unused; };
+    let _ = unused;
     let mut q: [u8; 320] = unsafe { core::mem::zeroed::<[u8; 320]>() };
     let mut a: [u8; 65535] = unsafe { core::mem::zeroed::<[u8; 65535]>() };
     let mut r: Result = unsafe { core::mem::zeroed::<Result>() };

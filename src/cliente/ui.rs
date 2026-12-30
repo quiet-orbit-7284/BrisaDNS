@@ -260,7 +260,7 @@ unsafe fn shape(mut dc: *mut u8, mut r: Rect, mut rad: i32, mut color: u32, mut 
 }
 
 unsafe fn card(mut dc: *mut u8, mut x: i32, mut y: i32, mut w: i32, mut h: i32) {
-    shape(dc, rect(x, y, w, h), 26i32, ((if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) as u32), ((if (g_options.dark != 0) { ((((2768201i32 & 255i32) << 16i32) | (2768201i32 & 65280i32)) | ((2768201i32 >> 16i32) & 255i32)) } else { ((((14476776i32 & 255i32) << 16i32) | (14476776i32 & 65280i32)) | ((14476776i32 >> 16i32) & 255i32)) }) as u32));
+    shape(dc, rect(x, y, w, h), 26i32, (cor_paper() as u32), (cor_line() as u32));
 }
 
 unsafe fn label(mut dc: *mut u8, mut r: Rect, mut f: i32, mut color: u32, mut s: *mut u16, mut align: i32) {
@@ -823,7 +823,7 @@ unsafe fn redraw(mut w: *mut u8) {
     let mut old: *mut u8 = SelectObject(dc, b);
     SetViewportOrgEx(dc, (-r.l), (-r.t), core::ptr::null_mut::<Point>());
     if (metrics != 0) {
-        fillbox(dc, r, ((if (g_options.dark != 0) { ((((857886i32 & 255i32) << 16i32) | (857886i32 & 65280i32)) | ((857886i32 >> 16i32) & 255i32)) } else { ((((16054264i32 & 255i32) << 16i32) | (16054264i32 & 65280i32)) | ((16054264i32 >> 16i32) & 255i32)) }) as u32));
+        fillbox(dc, r, (cor_bg() as u32));
         panel_metrics(dc);
     } else {
         paint_body(dc);

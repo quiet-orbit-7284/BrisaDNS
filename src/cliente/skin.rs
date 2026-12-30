@@ -10,69 +10,54 @@ struct DibHeader {
 }
 const _: () = assert!(core::mem::size_of::<DibHeader>() == 40);
 
-#[repr(C)]
-#[derive(Copy, Clone)]
+// A thread Win32 de desenho é a única dona das imagens descompactadas.
+// O endereço retornado é válido até trocar o tema ou liberar as imagens.
+#[derive(Default)]
 struct CanvasBuffer {
-    data: *mut u8,
+    data: Vec<u8>,
     id: i32,
 }
-const _: () = assert!(core::mem::size_of::<CanvasBuffer>() == 16);
 
-static mut g_hot: [i32; 82] = unsafe { core::mem::zeroed::<[i32; 82]>() };
+thread_local! {
+    static IMAGES: std::cell::RefCell<[CanvasBuffer; 2]> = Default::default();
+}
+static mut g_hot: [i32; LASTID as usize] = [0; LASTID as usize];
+static mut g_isCombo: [i32; LASTID as usize] = [0; LASTID as usize];
 
-static mut g_isCombo: [i32; 82] = unsafe { core::mem::zeroed::<[i32; 82]>() };
-
-static mut g_scenery: CanvasBuffer = unsafe { core::mem::zeroed::<CanvasBuffer>() };
-
-static mut g_glyphBuffer: CanvasBuffer = unsafe { core::mem::zeroed::<CanvasBuffer>() };
-
-unsafe fn release_pixels() {
-    if !(g_scenery.data).is_null() {
-        HeapFree(GetProcessHeap(), 0u32, g_scenery.data);
-    }
-    if !(g_glyphBuffer.data).is_null() {
-        HeapFree(GetProcessHeap(), 0u32, g_glyphBuffer.data);
-    }
-    g_scenery = unsafe { core::mem::zeroed::<CanvasBuffer>() };
-    g_glyphBuffer = unsafe { core::mem::zeroed::<CanvasBuffer>() };
+fn release_pixels() {
+    IMAGES.with(|cache| *cache.borrow_mut() = Default::default());
 }
 
-unsafe fn pixels(mut id: i32, mut size_arg: u32) -> *mut u8 {
-    if (((id < 201i32) || (id > 203i32)) || (size_arg != ((if (id == 203i32) { (IC_COUNT * 4096i32) } else { ((1624i32 * 432i32) * 3i32) }) as u32))) {
-        return core::ptr::null_mut::<u8>();
-    }
-    let mut buf: *mut CanvasBuffer = (if (id == 203i32) { (&raw mut g_glyphBuffer) } else { (&raw mut g_scenery) });
-    if ((*buf).id == id) {
-        return (*buf).data;
-    }
-    let mut res: *mut u8 = FindResourceW(g_instance, ((id as u64) as usize as *mut u16), (10u64 as usize as *mut u16));
-    if !(!(res).is_null()) {
-        return core::ptr::null_mut::<u8>();
-    }
-    let mut n: u32 = SizeofResource(g_instance, res);
-    if (!((n != 0)) || (n >= size_arg)) {
-        return core::ptr::null_mut::<u8>();
-    }
-    let mut h: *mut u8 = LoadResource(g_instance, res);
-    if !(!(h).is_null()) {
-        return core::ptr::null_mut::<u8>();
-    }
-    let mut data: *mut u8 = LockResource(h);
-    if !(!(data).is_null()) {
-        return core::ptr::null_mut::<u8>();
-    }
-    if !(!((*buf).data).is_null()) {
-        (*buf).data = HeapAlloc(GetProcessHeap(), 8u32, (size_arg as u64));
-    }
-    if !(!((*buf).data).is_null()) {
-        return core::ptr::null_mut::<u8>();
-    }
-    (*buf).id = 0i32;
-    if !((brisa_core::brisa_unpack(data, n, (*buf).data, size_arg) != 0)) {
-        return core::ptr::null_mut::<u8>();
-    }
-    (*buf).id = id;
-    return (*buf).data;
+unsafe fn pixels(id: i32, size: u32) -> *mut u8 {
+    let index = match (id, size) {
+        (201 | 202, 2_104_704) => 0,
+        (203, n) if n == IC_COUNT as u32 * 4096 => 1,
+        _ => return core::ptr::null_mut(),
+    };
+    IMAGES.with(|images| {
+        let mut images = images.borrow_mut();
+        let buf = &mut images[index];
+        if buf.id == id { return buf.data.as_mut_ptr() }
+        let resource = FindResourceW(g_instance, id as *mut u16, 10usize as *mut u16);
+        if resource.is_null() { return core::ptr::null_mut() }
+        let len = SizeofResource(g_instance, resource);
+        if len == 0 || len >= size { return core::ptr::null_mut() }
+        let handle = LoadResource(g_instance, resource);
+        if handle.is_null() { return core::ptr::null_mut() }
+        let data = LockResource(handle);
+        if data.is_null() { return core::ptr::null_mut() }
+        let packed = std::slice::from_raw_parts(data, len as usize);
+        buf.id = 0;
+        if buf.data.is_empty() && buf.data.try_reserve_exact(size as usize).is_err() {
+            return core::ptr::null_mut()
+        }
+        buf.data.resize(size as usize, 0);
+        if brisa_core::unpack(packed, &mut buf.data).is_none() {
+            return core::ptr::null_mut()
+        }
+        buf.id = id;
+        buf.data.as_mut_ptr()
+    })
 }
 
 unsafe fn bitmap(mut dc: *mut u8, mut box_: Rect, mut bits: *mut u8, mut width: i32, mut height: i32, mut depth: i32) {
@@ -89,7 +74,7 @@ unsafe fn landscape(mut dc: *mut u8) {
     if !(src).is_null() {
         bitmap(dc, box_, src, 1624i32, 432i32, 24i32);
     } else {
-        shape(dc, box_, 40i32, ((if (g_options.dark != 0) { ((((1124662i32 & 255i32) << 16i32) | (1124662i32 & 65280i32)) | ((1124662i32 >> 16i32) & 255i32)) } else { ((((737608i32 & 255i32) << 16i32) | (737608i32 & 65280i32)) | ((737608i32 >> 16i32) & 255i32)) }) as u32), ((if (g_options.dark != 0) { ((((1124662i32 & 255i32) << 16i32) | (1124662i32 & 65280i32)) | ((1124662i32 >> 16i32) & 255i32)) } else { ((((737608i32 & 255i32) << 16i32) | (737608i32 & 65280i32)) | ((737608i32 >> 16i32) & 255i32)) }) as u32));
+        shape(dc, box_, 40i32, (cor_hero() as u32), (cor_hero() as u32));
     }
 }
 
@@ -143,7 +128,7 @@ unsafe fn badge(mut dc: *mut u8, mut x: i32, mut y: i32, mut icon: i32, mut colo
 }
 
 unsafe fn field(mut dc: *mut u8, mut x: i32, mut y: i32, mut w: i32) {
-    shape(dc, rect(x, y, w, 39i32), 16i32, ((if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) as u32), ((if (g_options.dark != 0) { ((((4215646i32 & 255i32) << 16i32) | (4215646i32 & 65280i32)) | ((4215646i32 >> 16i32) & 255i32)) } else { ((((13162202i32 & 255i32) << 16i32) | (13162202i32 & 65280i32)) | ((13162202i32 >> 16i32) & 255i32)) }) as u32));
+    shape(dc, rect(x, y, w, 39i32), 16i32, (cor_paper() as u32), (cor_field() as u32));
 }
 
 unsafe fn size_combo(mut id: i32) {
@@ -159,17 +144,17 @@ unsafe fn combo_face(mut win: *mut u8, mut id: i32, mut dc: *mut u8, mut r: Rect
     GetWindowTextW(win, (&raw mut text as *mut u16), ((600u64 / 2u64) as i32));
     let mut dis: i32 = (!((IsWindowEnabled(win) != 0)) as i32);
     let mut focus: i32 = ((GetFocus() == win) as i32);
-    let mut back: u32 = ((if (dis != 0) { (if (g_options.dark != 0) { ((((857886i32 & 255i32) << 16i32) | (857886i32 & 65280i32)) | ((857886i32 >> 16i32) & 255i32)) } else { ((((16054264i32 & 255i32) << 16i32) | (16054264i32 & 65280i32)) | ((16054264i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) }) as u32);
-    fillbox(dc, r, ((if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) as u32));
-    shape(dc, r, 16i32, back, ((if ((focus != 0) || (g_hot[id as usize] != 0)) { (if (g_options.dark != 0) { ((((7267529i32 & 255i32) << 16i32) | (7267529i32 & 65280i32)) | ((7267529i32 >> 16i32) & 255i32)) } else { ((((27484i32 & 255i32) << 16i32) | (27484i32 & 65280i32)) | ((27484i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((4215646i32 & 255i32) << 16i32) | (4215646i32 & 65280i32)) | ((4215646i32 >> 16i32) & 255i32)) } else { ((((13162202i32 & 255i32) << 16i32) | (13162202i32 & 65280i32)) | ((13162202i32 >> 16i32) & 255i32)) }) }) as u32));
-    draw_glyph(dc, IC_DOWN, (r.r - px(27i32)), ((r.b - px(15i32)) / 2i32), px(15i32), ((if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) as u32), back);
+    let mut back: u32 = ((if (dis != 0) { cor_bg() } else { cor_paper() }) as u32);
+    fillbox(dc, r, (cor_paper() as u32));
+    shape(dc, r, 16i32, back, ((if ((focus != 0) || (g_hot[id as usize] != 0)) { cor_green() } else { cor_field() }) as u32));
+    draw_glyph(dc, IC_DOWN, (r.r - px(27i32)), ((r.b - px(15i32)) / 2i32), px(15i32), (cor_sub() as u32), back);
     r.l += px(12i32);
     r.r -= px(32i32);
-    label(dc, r, 7i32, ((if ((dis != 0) || !((text[0usize] != 0))) { (if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) }) as u32), (if (((*(&raw mut text as *mut u16)) as i32) != 0) { (&raw mut text as *mut u16) } else { (if (id == LAN) { w!("Selecione o Wi-Fi ou Ethernet") } else { (if (id == ADAPTER) { w!("Selecione o adaptador") } else { w!("Selecione") }) }) }), 0i32);
+    label(dc, r, 7i32, ((if ((dis != 0) || !((text[0usize] != 0))) { cor_sub() } else { cor_ink() }) as u32), (if (((*(&raw mut text as *mut u16)) as i32) != 0) { (&raw mut text as *mut u16) } else { (if (id == LAN) { w!("Selecione o Wi-Fi ou Ethernet") } else { (if (id == ADAPTER) { w!("Selecione o adaptador") } else { w!("Selecione") }) }) }), 0i32);
 }
 
 unsafe extern "C" fn component(mut win: *mut u8, mut msg: u32, mut wp: u64, mut lp: i64, mut id: u64, mut data: u64) -> i64 {
-    { data; };
+    let _ = data;
     if (msg == 130u32) {
         RemoveWindowSubclass(win, (component as *const () as *mut u8), id);
         return DefSubclassProc(win, msg, wp, lp);

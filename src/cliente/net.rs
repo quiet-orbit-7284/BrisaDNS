@@ -756,7 +756,6 @@ unsafe fn resolve(mut p: *mut Plan, mut q: *mut u8, mut n: i32, mut a: *mut u8, 
                 }
                 return m;
             }
-            j += 1;
         }
     }
     (*res).code = (-1i32);

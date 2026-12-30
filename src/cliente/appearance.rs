@@ -1,3 +1,31 @@
+// Mesma paleta da interface original. GDI recebe COLORREF no formato BGR.
+const fn colorref(rgb: i32) -> i32 {
+    ((rgb & 255) << 16) | (rgb & 0xff00) | ((rgb >> 16) & 255)
+}
+unsafe fn tema(claro: i32, escuro: i32) -> i32 {
+    colorref(if g_options.dark == 0 { claro } else { escuro })
+}
+unsafe fn cor_nav() -> i32 { tema(0xffffff, 0x111e27) }
+unsafe fn cor_bg() -> i32 { tema(0xf4f7f8, 0x0d171e) }
+unsafe fn cor_ink() -> i32 { tema(0x102e38, 0xf0f6f7) }
+unsafe fn cor_sub() -> i32 { tema(0x526974, 0xa7bdc7) }
+unsafe fn cor_line() -> i32 { tema(0xdce5e8, 0x2a3d49) }
+unsafe fn cor_paper() -> i32 { tema(0xffffff, 0x162631) }
+unsafe fn cor_green() -> i32 { tema(0x006b5c, 0x6ee4c9) }
+unsafe fn cor_red() -> i32 { tema(0xb03744, 0xff9998) }
+unsafe fn cor_soft() -> i32 { tema(0xddf6ef, 0x133e3a) }
+unsafe fn cor_hero() -> i32 { tema(0x0b4148, 0x112936) }
+unsafe fn cor_hover() -> i32 { tema(0xeaf0f2, 0x203843) }
+unsafe fn cor_field() -> i32 { tema(0xc8d6da, 0x40535e) }
+unsafe fn cor_muted() -> i32 { tema(0x647884, 0x90a9b7) }
+unsafe fn cor_danger() -> i32 { tema(0xffedea, 0x402831) }
+unsafe fn cor_blue() -> i32 { tema(0x3066c6, 0x85b6ff) }
+unsafe fn cor_bluebg() -> i32 { tema(0xe9f1ff, 0x1a3552) }
+unsafe fn cor_gold() -> i32 { tema(0xa9660c, 0xffc368) }
+unsafe fn cor_goldbg() -> i32 { tema(0xfff2d9, 0x413427) }
+unsafe fn cor_lav() -> i32 { tema(0x7156c3, 0xb8a0ff) }
+unsafe fn cor_lavbg() -> i32 { tema(0xf0ebff, 0x352f4f) }
+
 #[repr(C)]
 #[derive(Copy, Clone)]
 struct Monitor {
@@ -10,9 +38,9 @@ const _: () = assert!(core::mem::size_of::<Monitor>() == 40);
 
 unsafe fn apply_palette() {
     DwmSetWindowAttribute(g_mainwin, 20u32, ((&raw mut g_options.dark) as *mut u8), 4u32);
-    SendMessageW(g_ctrl[HIST as usize], 4097u32, 0u64, ((if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) as i64));
-    SendMessageW(g_ctrl[HIST as usize], 4134u32, 0u64, ((if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) as i64));
-    SendMessageW(g_ctrl[HIST as usize], 4132u32, 0u64, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as i64));
+    SendMessageW(g_ctrl[HIST as usize], 4097u32, 0u64, (cor_paper() as i64));
+    SendMessageW(g_ctrl[HIST as usize], 4134u32, 0u64, (cor_paper() as i64));
+    SendMessageW(g_ctrl[HIST as usize], 4132u32, 0u64, (cor_ink() as i64));
     {
         let mut i: i32 = 1i32;
         while (i < LASTID) {
@@ -49,7 +77,7 @@ unsafe fn change_mode() {
 
 unsafe fn set_theme(mut dark: i32) {
     g_options.dark = (dark as u32);
-    let mut brush: *mut u8 = CreateSolidBrush(((if (g_options.dark != 0) { ((((1451569i32 & 255i32) << 16i32) | (1451569i32 & 65280i32)) | ((1451569i32 >> 16i32) & 255i32)) } else { ((((16777215i32 & 255i32) << 16i32) | (16777215i32 & 65280i32)) | ((16777215i32 >> 16i32) & 255i32)) }) as u32));
+    let mut brush: *mut u8 = CreateSolidBrush((cor_paper() as u32));
     if !(brush).is_null() {
         DeleteObject(g_white);
         g_white = brush;

@@ -119,9 +119,9 @@ unsafe fn switch_labels() {
 unsafe fn rank_bar(mut dc: *mut u8, mut x: i32, mut y: i32, mut w: i32, mut text_arg: *mut u16, mut amount: i32, mut max: i32, mut color: u32) {
     let mut num: [u16; 24] = unsafe { core::mem::zeroed::<[u16; 24]>() };
     wsprintfW((&raw mut num as *mut u16), w!("%d"), amount);
-    label(dc, rect(x, y, (w - 64i32), 21i32), 7i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), text_arg, 0i32);
-    label(dc, rect(((x + w) - 64i32), y, 64i32, 21i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), (&raw mut num as *mut u16), 2i32);
-    fillbox(dc, rect(x, (y + 24i32), w, 4i32), ((if (g_options.dark != 0) { ((((857886i32 & 255i32) << 16i32) | (857886i32 & 65280i32)) | ((857886i32 >> 16i32) & 255i32)) } else { ((((16054264i32 & 255i32) << 16i32) | (16054264i32 & 65280i32)) | ((16054264i32 >> 16i32) & 255i32)) }) as u32));
+    label(dc, rect(x, y, (w - 64i32), 21i32), 7i32, (cor_ink() as u32), text_arg, 0i32);
+    label(dc, rect(((x + w) - 64i32), y, 64i32, 21i32), 1i32, (cor_ink() as u32), (&raw mut num as *mut u16), 2i32);
+    fillbox(dc, rect(x, (y + 24i32), w, 4i32), (cor_bg() as u32));
     let mut span: i32 = ((((((w as u64) * (amount as u64)) + (max as u64)) - 1u64) / (max as u64)) as i32);
     fillbox(dc, rect(x, (y + 24i32), span, 4i32), color);
 }
@@ -172,12 +172,12 @@ unsafe fn rank_panel(mut dc: *mut u8) {
     ReleaseSRWLockExclusive(((&raw mut g_statslock) as *mut u8));
     let mut b: [u16; 380] = unsafe { core::mem::zeroed::<[u16; 380]>() };
     card(dc, 236i32, 84i32, 812i32, 102i32);
-    badge(dc, 261i32, 115i32, IC_SHIELD, ((if (g_options.dark != 0) { ((((7267529i32 & 255i32) << 16i32) | (7267529i32 & 65280i32)) | ((7267529i32 >> 16i32) & 255i32)) } else { ((((27484i32 & 255i32) << 16i32) | (27484i32 & 65280i32)) | ((27484i32 >> 16i32) & 255i32)) }) as u32), ((if (g_options.dark != 0) { ((((1261114i32 & 255i32) << 16i32) | (1261114i32 & 65280i32)) | ((1261114i32 >> 16i32) & 255i32)) } else { ((((14546671i32 & 255i32) << 16i32) | (14546671i32 & 65280i32)) | ((14546671i32 >> 16i32) & 255i32)) }) as u32));
-    label(dc, rect(313i32, 96i32, 409i32, 24i32), 10i32, ((if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) as u32), session_label(), 0i32);
+    badge(dc, 261i32, 115i32, IC_SHIELD, (cor_green() as u32), (cor_soft() as u32));
+    label(dc, rect(313i32, 96i32, 409i32, 24i32), 10i32, (cor_sub() as u32), session_label(), 0i32);
     wsprintfW((&raw mut b as *mut u16), w!("%d confirmados   ·   %d prováveis"), (r.total - r.possible), r.possible);
-    label(dc, rect(313i32, 121i32, 413i32, 28i32), 3i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), (&raw mut b as *mut u16), 0i32);
+    label(dc, rect(313i32, 121i32, 413i32, 28i32), 3i32, (cor_ink() as u32), (&raw mut b as *mut u16), 0i32);
     wsprintfW((&raw mut b as *mut u16), w!("%d consultas na sessão    ·    %d sem empresa"), samples, r.unknown);
-    label(dc, rect(313i32, 152i32, 411i32, 21i32), 7i32, ((if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) as u32), (&raw mut b as *mut u16), 0i32);
+    label(dc, rect(313i32, 152i32, 411i32, 21i32), 7i32, (cor_sub() as u32), (&raw mut b as *mut u16), 0i32);
     {
         let mut j: i32 = 0i32;
         while (j < 2i32) {
@@ -187,8 +187,8 @@ unsafe fn rank_panel(mut dc: *mut u8) {
                 card(dc, x, 204i32, 396i32, 412i32);
                 let mut freq: *mut i32 = (if (j != 0) { (&raw mut r.nation as *mut i32) } else { (&raw mut r.company as *mut i32) });
                 let mut n: i32 = top_items(freq, (if (j != 0) { NATIONS } else { ((42624u64 / 592u64) as i32) }), (&raw mut top as *mut i32), ((28u64 / 4u64) as i32));
-                badge(dc, (x + 21i32), 223i32, (if (j != 0) { IC_GLOBE } else { IC_LAYERS }), ((if (j != 0) { (if (g_options.dark != 0) { ((((8763135i32 & 255i32) << 16i32) | (8763135i32 & 65280i32)) | ((8763135i32 >> 16i32) & 255i32)) } else { ((((3172038i32 & 255i32) << 16i32) | (3172038i32 & 65280i32)) | ((3172038i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((7267529i32 & 255i32) << 16i32) | (7267529i32 & 65280i32)) | ((7267529i32 >> 16i32) & 255i32)) } else { ((((27484i32 & 255i32) << 16i32) | (27484i32 & 65280i32)) | ((27484i32 >> 16i32) & 255i32)) }) }) as u32), ((if (j != 0) { (if (g_options.dark != 0) { ((((1717586i32 & 255i32) << 16i32) | (1717586i32 & 65280i32)) | ((1717586i32 >> 16i32) & 255i32)) } else { ((((15331839i32 & 255i32) << 16i32) | (15331839i32 & 65280i32)) | ((15331839i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((1261114i32 & 255i32) << 16i32) | (1261114i32 & 65280i32)) | ((1261114i32 >> 16i32) & 255i32)) } else { ((((14546671i32 & 255i32) << 16i32) | (14546671i32 & 65280i32)) | ((14546671i32 >> 16i32) & 255i32)) }) }) as u32));
-                label(dc, rect((x + 72i32), 222i32, 300i32, 40i32), 9i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), (if (j != 0) { w!("Países das empresas") } else { w!("Empresas mais bloqueadas") }), 0i32);
+                badge(dc, (x + 21i32), 223i32, (if (j != 0) { IC_GLOBE } else { IC_LAYERS }), ((if (j != 0) { cor_blue() } else { cor_green() }) as u32), ((if (j != 0) { cor_bluebg() } else { cor_soft() }) as u32));
+                label(dc, rect((x + 72i32), 222i32, 300i32, 40i32), 9i32, (cor_ink() as u32), (if (j != 0) { w!("Países das empresas") } else { w!("Empresas mais bloqueadas") }), 0i32);
                 {
                     let mut k: i32 = 0i32;
                     while (k < n) {
@@ -199,28 +199,28 @@ unsafe fn rank_panel(mut dc: *mut u8) {
                             } else {
                                 wide((&raw mut b as *mut u16), 380i32, (&raw mut g_owners[idx as usize].name as *mut i8));
                             }
-                            rank_bar(dc, (x + 23i32), (280i32 + (45i32 * k)), 350i32, (&raw mut b as *mut u16), (*(freq).wrapping_offset(idx as isize)), (*(freq).wrapping_offset(top[0usize] as isize)), ((if (j != 0) { (if (g_options.dark != 0) { ((((8763135i32 & 255i32) << 16i32) | (8763135i32 & 65280i32)) | ((8763135i32 >> 16i32) & 255i32)) } else { ((((3172038i32 & 255i32) << 16i32) | (3172038i32 & 65280i32)) | ((3172038i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((7267529i32 & 255i32) << 16i32) | (7267529i32 & 65280i32)) | ((7267529i32 >> 16i32) & 255i32)) } else { ((((27484i32 & 255i32) << 16i32) | (27484i32 & 65280i32)) | ((27484i32 >> 16i32) & 255i32)) }) }) as u32));
+                            rank_bar(dc, (x + 23i32), (280i32 + (45i32 * k)), 350i32, (&raw mut b as *mut u16), (*(freq).wrapping_offset(idx as isize)), (*(freq).wrapping_offset(top[0usize] as isize)), ((if (j != 0) { cor_blue() } else { cor_green() }) as u32));
                         }
                         k += 1;
                     }
                 }
                 if !((n != 0)) {
-                    badge(dc, (x + 179i32), 371i32, IC_CHART, ((if (g_options.dark != 0) { ((((9480631i32 & 255i32) << 16i32) | (9480631i32 & 65280i32)) | ((9480631i32 >> 16i32) & 255i32)) } else { ((((6584452i32 & 255i32) << 16i32) | (6584452i32 & 65280i32)) | ((6584452i32 >> 16i32) & 255i32)) }) as u32), ((if (g_options.dark != 0) { ((((857886i32 & 255i32) << 16i32) | (857886i32 & 65280i32)) | ((857886i32 >> 16i32) & 255i32)) } else { ((((16054264i32 & 255i32) << 16i32) | (16054264i32 & 65280i32)) | ((16054264i32 >> 16i32) & 255i32)) }) as u32));
-                    label(dc, rect((x + 12i32), 423i32, 372i32, 30i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), (if !((r.total != 0)) { w!("Nenhum bloqueio neste filtro") } else { w!("Sem identificação disponível") }), 1i32);
-                    label(dc, rect((x + 12i32), 454i32, 372i32, 26i32), 7i32, ((if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) as u32), (if (r.total != 0) { w!("Empresa fora do catálogo local.") } else { w!("Só entram consultas feitas pelo Brisa.") }), 1i32);
+                    badge(dc, (x + 179i32), 371i32, IC_CHART, (cor_muted() as u32), (cor_bg() as u32));
+                    label(dc, rect((x + 12i32), 423i32, 372i32, 30i32), 1i32, (cor_ink() as u32), (if !((r.total != 0)) { w!("Nenhum bloqueio neste filtro") } else { w!("Sem identificação disponível") }), 1i32);
+                    label(dc, rect((x + 12i32), 454i32, 372i32, 26i32), 7i32, (cor_sub() as u32), (if (r.total != 0) { w!("Empresa fora do catálogo local.") } else { w!("Só entram consultas feitas pelo Brisa.") }), 1i32);
                 }
             }
             j += 1;
         }
     }
     let mut noFilters: i32 = (((g_last.valid != 0) && ((weq((&raw mut g_last.data.url as *mut u16), w!("https://freedns.controld.com/p0")) != 0) || (weq((&raw mut g_last.data.url as *mut u16), w!("tls://p0.freedns.controld.com")) != 0))) as i32);
-    label(dc, rect(236i32, 623i32, 812i32, 34i32), 7i32, ((if (noFilters != 0) { (if (g_options.dark != 0) { ((((16751000i32 & 255i32) << 16i32) | (16751000i32 & 65280i32)) | ((16751000i32 >> 16i32) & 255i32)) } else { ((((11548484i32 & 255i32) << 16i32) | (11548484i32 & 65280i32)) | ((11548484i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) }) as u32), (if (noFilters != 0) { w!("Control D p0 não filtra. Em Meus DNS, use o modelo p2 ou o ID do seu perfil.") } else { (if ((g_edgeEnabled != 0) && (has_filters((g_options.mode as i32)) != 0)) { w!("O DNS próprio do Edge fica fora do ranking. O país é uma estimativa pela empresa.") } else { w!("País estimado pela empresa. Só entram consultas feitas pelo Brisa.") }) }), 0i32);
+    label(dc, rect(236i32, 623i32, 812i32, 34i32), 7i32, ((if (noFilters != 0) { cor_red() } else { cor_sub() }) as u32), (if (noFilters != 0) { w!("Control D p0 não filtra. Em Meus DNS, use o modelo p2 ou o ID do seu perfil.") } else { (if ((g_edgeEnabled != 0) && (has_filters((g_options.mode as i32)) != 0)) { w!("O DNS próprio do Edge fica fora do ranking. O país é uma estimativa pela empresa.") } else { w!("País estimado pela empresa. Só entram consultas feitas pelo Brisa.") }) }), 0i32);
 }
 
 unsafe fn settings_row(mut dc: *mut u8, mut y: i32, mut icon: i32, mut title: *mut u16, mut subtitle: *mut u16, mut enabled: i32) {
-    badge(dc, 262i32, (y + 10i32), icon, ((if (enabled != 0) { (if (g_options.dark != 0) { ((((7267529i32 & 255i32) << 16i32) | (7267529i32 & 65280i32)) | ((7267529i32 >> 16i32) & 255i32)) } else { ((((27484i32 & 255i32) << 16i32) | (27484i32 & 65280i32)) | ((27484i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) }) as u32), ((if (enabled != 0) { (if (g_options.dark != 0) { ((((1261114i32 & 255i32) << 16i32) | (1261114i32 & 65280i32)) | ((1261114i32 >> 16i32) & 255i32)) } else { ((((14546671i32 & 255i32) << 16i32) | (14546671i32 & 65280i32)) | ((14546671i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((857886i32 & 255i32) << 16i32) | (857886i32 & 65280i32)) | ((857886i32 >> 16i32) & 255i32)) } else { ((((16054264i32 & 255i32) << 16i32) | (16054264i32 & 65280i32)) | ((16054264i32 >> 16i32) & 255i32)) }) }) as u32));
-    label(dc, rect(316i32, y, 516i32, 27i32), 9i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), title, 0i32);
-    label(dc, rect(316i32, (y + 30i32), 535i32, 25i32), 7i32, ((if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) as u32), subtitle, 0i32);
+    badge(dc, 262i32, (y + 10i32), icon, ((if (enabled != 0) { cor_green() } else { cor_sub() }) as u32), ((if (enabled != 0) { cor_soft() } else { cor_bg() }) as u32));
+    label(dc, rect(316i32, y, 516i32, 27i32), 9i32, (cor_ink() as u32), title, 0i32);
+    label(dc, rect(316i32, (y + 30i32), 535i32, 25i32), 7i32, (cor_sub() as u32), subtitle, 0i32);
 }
 
 unsafe fn login_status() -> *mut u16 {
@@ -263,9 +263,9 @@ unsafe fn login_status() -> *mut u16 {
 unsafe fn panel_settings(mut dc: *mut u8) {
     card(dc, 236i32, 84i32, 812i32, 226i32);
     let mut issue: i32 = (((g_loginMoved != 0) || ((g_loginEnabled != 0) && (((!((g_last.valid != 0)) || !((g_profileSaved != 0))) || ((!((g_last.local != 0)) && (g_last.data.version >= 2u32)) && (g_last.data.version != (g_options.mode + 2u32)))) || ((g_fastLogin != 0) && (g_loginHealth != TASK_VALID))))) as i32);
-    let mut color: u32 = ((if (issue != 0) { (if (g_options.dark != 0) { ((((16751000i32 & 255i32) << 16i32) | (16751000i32 & 65280i32)) | ((16751000i32 >> 16i32) & 255i32)) } else { ((((11548484i32 & 255i32) << 16i32) | (11548484i32 & 65280i32)) | ((11548484i32 >> 16i32) & 255i32)) }) } else { (if (g_loginEnabled != 0) { (if (g_options.dark != 0) { ((((7267529i32 & 255i32) << 16i32) | (7267529i32 & 65280i32)) | ((7267529i32 >> 16i32) & 255i32)) } else { ((((27484i32 & 255i32) << 16i32) | (27484i32 & 65280i32)) | ((27484i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) }) }) as u32);
-    badge(dc, 262i32, 108i32, IC_MONITOR, ((if (issue != 0) { (if (g_options.dark != 0) { ((((16751000i32 & 255i32) << 16i32) | (16751000i32 & 65280i32)) | ((16751000i32 >> 16i32) & 255i32)) } else { ((((11548484i32 & 255i32) << 16i32) | (11548484i32 & 65280i32)) | ((11548484i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((7267529i32 & 255i32) << 16i32) | (7267529i32 & 65280i32)) | ((7267529i32 >> 16i32) & 255i32)) } else { ((((27484i32 & 255i32) << 16i32) | (27484i32 & 65280i32)) | ((27484i32 >> 16i32) & 255i32)) }) }) as u32), ((if (issue != 0) { (if (g_options.dark != 0) { ((((4204593i32 & 255i32) << 16i32) | (4204593i32 & 65280i32)) | ((4204593i32 >> 16i32) & 255i32)) } else { ((((16772586i32 & 255i32) << 16i32) | (16772586i32 & 65280i32)) | ((16772586i32 >> 16i32) & 255i32)) }) } else { (if (g_options.dark != 0) { ((((1261114i32 & 255i32) << 16i32) | (1261114i32 & 65280i32)) | ((1261114i32 >> 16i32) & 255i32)) } else { ((((14546671i32 & 255i32) << 16i32) | (14546671i32 & 65280i32)) | ((14546671i32 >> 16i32) & 255i32)) }) }) as u32));
-    label(dc, rect(315i32, 110i32, 392i32, 34i32), 3i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), w!("Iniciar com o Windows"), 0i32);
+    let mut color: u32 = ((if (issue != 0) { cor_red() } else { (if (g_loginEnabled != 0) { cor_green() } else { cor_sub() }) }) as u32);
+    badge(dc, 262i32, 108i32, IC_MONITOR, ((if (issue != 0) { cor_red() } else { cor_green() }) as u32), ((if (issue != 0) { cor_danger() } else { cor_soft() }) as u32));
+    label(dc, rect(315i32, 110i32, 392i32, 34i32), 3i32, (cor_ink() as u32), w!("Iniciar com o Windows"), 0i32);
     label(dc, rect(262i32, 156i32, 760i32, 26i32), 7i32, color, login_status(), 0i32);
     let mut b: [u16; 470] = unsafe { core::mem::zeroed::<[u16; 470]>() };
     if (g_last.valid != 0) {
@@ -273,13 +273,13 @@ unsafe fn panel_settings(mut dc: *mut u8) {
     } else {
         wcopy((&raw mut b as *mut u16), 470i32, w!("Conecte uma vez para definir o DNS e o adaptador."));
     }
-    label(dc, rect(262i32, 188i32, 760i32, 29i32), 1i32, ((if (g_options.dark != 0) { ((((15791863i32 & 255i32) << 16i32) | (15791863i32 & 65280i32)) | ((15791863i32 >> 16i32) & 255i32)) } else { ((((1060408i32 & 255i32) << 16i32) | (1060408i32 & 65280i32)) | ((1060408i32 >> 16i32) & 255i32)) }) as u32), (&raw mut b as *mut u16), 0i32);
+    label(dc, rect(262i32, 188i32, 760i32, 29i32), 1i32, (cor_ink() as u32), (&raw mut b as *mut u16), 0i32);
     if (!((g_loginEnabled != 0)) && !((g_loginMoved != 0))) {
-        label(dc, rect(262i32, 239i32, 751i32, 41i32), 2i32, ((if (g_options.dark != 0) { ((((10993095i32 & 255i32) << 16i32) | (10993095i32 & 65280i32)) | ((10993095i32 >> 16i32) & 255i32)) } else { ((((5400948i32 & 255i32) << 16i32) | (5400948i32 & 65280i32)) | ((5400948i32 >> 16i32) & 255i32)) }) as u32), w!("Ative o início automático para testar e ajustar a reconexão."), 0i32);
+        label(dc, rect(262i32, 239i32, 751i32, 41i32), 2i32, (cor_sub() as u32), w!("Ative o início automático para testar e ajustar a reconexão."), 0i32);
     }
     card(dc, 236i32, 329i32, 812i32, 327i32);
-    fillbox(dc, rect(262i32, 440i32, 760i32, 1i32), ((if (g_options.dark != 0) { ((((2768201i32 & 255i32) << 16i32) | (2768201i32 & 65280i32)) | ((2768201i32 >> 16i32) & 255i32)) } else { ((((14476776i32 & 255i32) << 16i32) | (14476776i32 & 65280i32)) | ((14476776i32 >> 16i32) & 255i32)) }) as u32));
-    fillbox(dc, rect(262i32, 545i32, 760i32, 1i32), ((if (g_options.dark != 0) { ((((2768201i32 & 255i32) << 16i32) | (2768201i32 & 65280i32)) | ((2768201i32 >> 16i32) & 255i32)) } else { ((((14476776i32 & 255i32) << 16i32) | (14476776i32 & 65280i32)) | ((14476776i32 >> 16i32) & 255i32)) }) as u32));
+    fillbox(dc, rect(262i32, 440i32, 760i32, 1i32), (cor_line() as u32));
+    fillbox(dc, rect(262i32, 545i32, 760i32, 1i32), (cor_line() as u32));
     settings_row(dc, 357i32, IC_MOON, w!("Abrir em segundo plano"), (if (g_trayPrefs.background != 0) { w!("Ao entrar no Windows, o Brisa vai direto para a bandeja.") } else { w!("A janela ficará visível no início automático.") }), (g_trayPrefs.background as i32));
     settings_row(dc, 462i32, IC_BELL, w!("Notificações de conexão"), (if (g_trayPrefs.alerts != 0) { w!("O Windows pode avisar quando o estado do DNS mudar.") } else { w!("O ícone da bandeja continua mostrando o estado da conexão.") }), (g_trayPrefs.alerts as i32));
     settings_row(dc, 567i32, IC_FILE, w!("Registrar consultas ao abrir"), (if (g_choices.resume != 0) { w!("Os domínios ficam na memória até limpar o histórico ou sair.") } else { w!("Para registrar apenas nesta sessão, abra Atividade.") }), (g_choices.resume as i32));

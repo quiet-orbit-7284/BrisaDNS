@@ -320,7 +320,7 @@ unsafe fn path_message() -> *mut u16 {
 }
 
 unsafe extern "C" fn path_worker(mut unused: *mut u8) -> u32 {
-    { unused; };
+    let _ = unused;
     g_diag.path = check_path();
     return 0u32;
 }
@@ -391,7 +391,7 @@ unsafe fn finish_path_test() {
 }
 
 unsafe extern "C" fn diagnostic_worker(mut ignored: *mut u8) -> u32 {
-    { ignored; };
+    let _ = ignored;
     g_diag.path = check_path();
     let mut q: [u8; 320] = unsafe { core::mem::zeroed::<[u8; 320]>() };
     let mut a: [u8; 65535] = unsafe { core::mem::zeroed::<[u8; 65535]>() };

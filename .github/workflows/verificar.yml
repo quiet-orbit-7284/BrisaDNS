@@ -32,3 +32,8 @@ jobs:
       - name: Compilar o cliente para Windows
         shell: pwsh
         run: ./tools/compilar.ps1
+      - name: Comparar o layout e medir RAM e CPU no Windows
+        shell: pwsh
+        run: |
+          ./tools/medir.ps1
+          Get-Content build/DESEMPENHO.md >> $env:GITHUB_STEP_SUMMARY
