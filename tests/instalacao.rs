@@ -22,7 +22,8 @@ fn instalar(respostas: &[i32]) {
     let mut processo = Command::new(r"build\Instalar-BrisaDNS.exe").spawn().unwrap();
     let mut etapa = 0;
     let mut anterior = std::ptr::null_mut();
-    for _ in 0..300 {
+    let mut visto = std::ptr::null_mut();
+    for tentativa in 0..600 {
         if let Some(status) = processo.try_wait().unwrap() {
             assert!(status.success(), "Saída inesperada do instalador {status}");
             assert_eq!(etapa, respostas.len());
@@ -31,20 +32,40 @@ fn instalar(respostas: &[i32]) {
         unsafe {
             let janela = FindWindowW(std::ptr::null(), titulo.as_ptr());
             let mut dono = 0;
-            if !janela.is_null() && janela != anterior &&
+            if !janela.is_null() &&
                 GetWindowThreadProcessId(janela, &mut dono) != 0 && dono == processo.id() &&
-                IsWindowVisible(janela) != 0 && etapa < respostas.len() {
-                let id = respostas[etapa];
-                let botao = GetDlgItem(janela, id);
-                if !botao.is_null() && IsWindowVisible(botao) != 0 {
-                    assert_ne!(PostMessageW(janela, 0x111, id as usize, botao as isize), 0);
-                    anterior = janela;
-                    etapa += 1;
+                IsWindowVisible(janela) != 0 {
+                if janela != visto || tentativa % 100 == 0 {
+                    let botoes: Vec<_> = (1..=10).filter(|&id| {
+                        let item = GetDlgItem(janela, id);
+                        !item.is_null() && IsWindowVisible(item) != 0
+                    }).collect();
+                    println!("Etapa {etapa}, janela {janela:?}, botões {botoes:?}");
+                    visto = janela;
+                }
+                if janela != anterior && etapa < respostas.len() {
+                    let id = respostas[etapa];
+                    let botao = GetDlgItem(janela, id);
+                    if !botao.is_null() && IsWindowVisible(botao) != 0 {
+                        // Esperar a caixa de diálogo entrar no laço modal antes de BM_CLICK.
+                        sleep(Duration::from_millis(350));
+                        assert_ne!(PostMessageW(botao, 0xf5, 0, 0), 0);
+                        anterior = janela;
+                        etapa += 1;
+                    }
+                } else if janela == anterior && tentativa % 40 == 0 {
+                    let id = respostas[etapa - 1];
+                    let botao = GetDlgItem(janela, id);
+                    if !botao.is_null() {
+                        assert_ne!(PostMessageW(janela, 0x111, id as usize, botao as isize), 0);
+                    }
                 }
             }
         }
         sleep(Duration::from_millis(50));
     }
+    let dir = PathBuf::from(env::var_os("LOCALAPPDATA").unwrap()).join(r"Programs\BrisaDNS");
+    println!("Arquivos instalados antes de encerrar o teste: {:?}",dir.read_dir().map(|it| it.flatten().map(|item| item.file_name()).collect::<Vec<_>>()));
     let _ = processo.kill();
     let _ = processo.wait();
     panic!("O instalador não terminou na etapa {etapa} de {respostas:?}");
