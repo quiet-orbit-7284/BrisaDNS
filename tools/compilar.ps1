@@ -4,6 +4,7 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $target = 'x86_64-pc-windows-msvc'
 New-Item -Type Directory -Force build | Out-Null
 $env:CARGO_TARGET_DIR = Join-Path $PWD 'target'
+$env:RUSTFLAGS = "-Ctarget-feature=+crt-static"
 $bin = "target\$target\release"
 function Invoke-BrisaCargo {
     & cargo build --locked --offline --release --target $target --message-format short @args

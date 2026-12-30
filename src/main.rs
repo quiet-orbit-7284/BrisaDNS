@@ -11,6 +11,9 @@ use std::sync::atomic::Ordering;
 include!("texto.rs");
 include!("modulos.rs");
 
+#[cfg(test)]
+mod regressao;
+
 fn main() {
     // A inicialização em win_start também atende o auxiliar elevado e o autoteste.
     unsafe { win_start() }

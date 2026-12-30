@@ -1234,7 +1234,7 @@ unsafe extern "C" fn window_proc(mut w: *mut u8, mut m: u32, mut wp: u64, mut lp
     return DefWindowProcW(w, m, wp, lp);
 }
 
-#[no_mangle]
+#[cfg_attr(not(test), no_mangle)]
 pub unsafe extern "C" fn win_start() {
     SetDefaultDllDirectories(2048u32);
     let mut argc: i32 = 0i32;
@@ -1311,11 +1311,11 @@ pub unsafe extern "C" fn win_start() {
         }
         // Teste isolado em loopback. O nome de prova nunca vai ao provedor.
         let mut ok = start_engine(1, 5354);
-        let rounds = if carga {600} else {1};
-        for _ in 0..rounds {
+        let rounds = if carga {6000} else {1};
+        for i in 0..rounds {
             if ok == 0 {break}
             ok = loopcheck(1, 5354);
-            if carga {Sleep(20);}
+            if carga && i % 10 == 9 { Sleep(20); }
         }
         stop_engine();
         {

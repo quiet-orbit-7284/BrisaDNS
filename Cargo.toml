@@ -5,6 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 publish = false
 autobins = false
+autotests = false
 
 [lib]
 name = "brisa_core"
@@ -13,7 +14,7 @@ path = "rust/lib.rs"
 [[bin]]
 name = "BrisaDNS"
 path = "src/main.rs"
-test = false
+test = true
 
 [profile.release]
 opt-level = "s"

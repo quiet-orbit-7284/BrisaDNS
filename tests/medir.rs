@@ -15,6 +15,7 @@ struct Rect { left:i32, top:i32, right:i32, bottom:i32 }
 #[link(name="kernel32")]
 extern "system" {
     fn K32GetProcessMemoryInfo(h:Handle,out:*mut Memory,n:u32)->i32;
+    fn QueryProcessCycleTime(h:Handle,out:*mut u64)->i32;
     fn GetProcessTimes(h:Handle,start:*mut u64,end:*mut u64,kernel:*mut u64,user:*mut u64)->i32;
 }
 #[link(name="user32")]
@@ -59,6 +60,11 @@ impl App {
         }
         panic!("A janela principal não apareceu");
     }
+    fn cycles(&self)->u64 {
+        let mut n=0;
+        assert_ne!(unsafe {QueryProcessCycleTime(self.0.as_raw_handle(),&mut n)},0);
+        n
+    }
     fn ticks(&self)->u64 {
         let (mut a,mut b,mut k,mut u)=(0,0,0,0);
         assert_ne!(unsafe {GetProcessTimes(self.0.as_raw_handle(),&mut a,&mut b,&mut k,&mut u)},0);
@@ -70,6 +76,7 @@ impl App {
         let mut peak=0usize;
         let start=Instant::now();
         let cpu=self.ticks();
+        let cycles=self.cycles();
         let mut n=0;
         while start.elapsed()<Duration::from_secs(10) {
             self.running();
@@ -81,12 +88,14 @@ impl App {
             ws+=m.working as f64;
             private+=m.private as f64;
             n+=1;
-            writeln!(raw,"{label},{},{},{},{}",start.elapsed().as_millis(),m.working,m.private,self.ticks()-cpu).unwrap();
+            writeln!(raw,"{label},{},{},{},{},{}",start.elapsed().as_millis(),m.working,m.private,self.ticks()-cpu,self.cycles()-cycles).unwrap();
             sleep(Duration::from_millis(200));
         }
         self.running();
-        let load=(self.ticks()-cpu) as f64/100000./start.elapsed().as_secs_f64();
-        Sample{ws:ws/(n as f64*1048576.),private:private/(n as f64*1048576.),peak:peak as f64/1048576.,load}
+        let elapsed=start.elapsed().as_secs_f64();
+        let load=(self.ticks()-cpu) as f64/100000./elapsed;
+        let rate=(self.cycles()-cycles) as f64/1_000_000./elapsed;
+        Sample{ws:ws/(n as f64*1048576.),private:private/(n as f64*1048576.),peak:peak as f64/1048576.,load,rate}
     }
     fn wait(&mut self) {
         for _ in 0..300 {
@@ -130,9 +139,9 @@ fn layout(w:Handle)->Layout {
     all
 }
 #[derive(Clone,Copy)]
-struct Sample { ws:f64, private:f64, peak:f64, load:f64 }
+struct Sample { ws:f64, private:f64, peak:f64, load:f64, rate:f64 }
 fn main() {
-    let mut csv=String::from("versao,rodada,cenario,ms,working_set_bytes,private_bytes,cpu_100ns\n");
+    let mut csv=String::from("versao,rodada,cenario,ms,working_set_bytes,private_bytes,cpu_100ns,ciclos\n");
     let mut reference=None;
     let mut scenarios=std::collections::BTreeMap::<String,Vec<Sample>>::new();
     let old=("0.22.0",r"build\anterior\BrisaDNS.exe");
@@ -168,14 +177,14 @@ fn main() {
         load.wait();
         scenarios.entry("0.23.0 · DNS local UDP e TCP".to_string()).or_default().push(sample);
     }
-    let mut table=String::from("## RAM e CPU no Windows Server 2022 x64\n\n| Versão e cenário | RAM residente média (MiB) | Pico observado (MiB) | Memória privada média (MiB) | CPU média (% de 1 núcleo) |\n| --- | ---: | ---: | ---: | ---: |\n");
+    let mut table=String::from("## RAM e CPU no Windows Server 2022 x64\n\n| Versão e cenário | RAM residente média (MiB) | Pico observado (MiB) | Memória privada média (MiB) | CPU média (% de 1 núcleo) | Milhões de ciclos/s |\n| --- | ---: | ---: | ---: | ---: | ---: |\n");
     for (scenario,rows) in &scenarios {
         assert_eq!(rows.len(),2);
         let (a,b)=(rows[0],rows[1]);
-        let values=format!("{:.2} | {:.2} | {:.2} | {:.3}",(a.ws+b.ws)/2.,a.peak.max(b.peak),(a.private+b.private)/2.,(a.load+b.load)/2.);
+        let values=format!("{:.2} | {:.2} | {:.2} | {:.3} | {:.3}",(a.ws+b.ws)/2.,a.peak.max(b.peak),(a.private+b.private)/2.,(a.load+b.load)/2.,(a.rate+b.rate)/2.);
         writeln!(table,"| {scenario} | {} |",values.replace('.',",")).unwrap();
     }
-    table.push_str("\nDuas rodadas de 10 segundos por cenário, com amostras de memória a cada 200 ms. Os dois aplicativos rodaram no mesmo computador virtual, em ordem alternada, sem conexão ativa nos testes de interface. A CPU é o tempo de usuário e de kernel do processo dividido pelo tempo real. A RAM residente inclui páginas compartilhadas. O pico é o maior valor amostrado. Memória privada indica o compromisso de memória do processo.\n\nO teste adicional de carga da 0.23 usa 600 pares de consultas locais UDP e TCP por rodada, com pausa de 20 ms entre os pares, sem servidor externo ou VPN. O processo inclui o cliente de teste e o proxy. Os resultados não representam uma medição de latência da internet.\n");
+    table.push_str("\nDuas rodadas de 10 segundos por cenário, com amostras de memória a cada 200 ms. Os dois aplicativos rodaram no mesmo computador virtual, em ordem alternada, sem conexão ativa nos testes de interface. A CPU é o tempo de usuário e de kernel do processo dividido pelo tempo real. O valor 0,000 indica que o contador não registrou tempo de CPU no intervalo. A coluna de ciclos mostra atividade mesmo quando o contador de tempo não avançou. A RAM residente inclui páginas compartilhadas. O pico é o maior valor amostrado. Memória privada indica o compromisso de memória do processo.\n\nO teste adicional de carga da 0.23 usa 6.000 pares de consultas locais UDP e TCP por rodada, com pausa de 20 ms a cada dez pares, sem servidor externo ou VPN. O processo inclui o cliente de teste e o proxy. Os resultados não representam uma medição de latência da internet.\n");
     println!("{table}");
     println!("Layout de oito páginas conferido nas duas versões.");
     std::fs::write("build/DESEMPENHO.md",table).unwrap();
