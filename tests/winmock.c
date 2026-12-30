@@ -1,4 +1,4 @@
-// Link the actual Windows x64 object to controlled substitutes for selected Win32
+// Link the Rust client to controlled substitutes for selected Win32
 // APIs. POSIX loopback and threads are real. No system DNS settings are touched.
 #include <stdint.h>
 #include <uchar.h>
@@ -14,7 +14,7 @@
 #include <sys/select.h>
 #include <sys/ioctl.h>
 #include <errno.h>
-#define ABI __attribute__((ms_abi))
+#define ABI
 typedef uint32_t U;
 typedef uint64_t Q;
 typedef void *H;
@@ -205,7 +205,7 @@ ABI void win_ExitProcess(U code){
         else assert(eq(names[0],u"8.8.8.8,1.1.1.1"));
         assert(!names[1][0]);
     }
-    printf("OK Windows ABI simulation %d (exit %u)\n",test,code);exit(0);
+    printf("OK Windows API simulation %d (exit %u)\n",test,code);exit(0);
 }
 ABI H win_GetProcessHeap(void){return (H)1;}
 ABI H win_HeapAlloc(H h,U f,Q n){(void)h;(void)f;return calloc(1,n);}
@@ -292,7 +292,7 @@ ABI int win_CryptProtectData(Blob *in,H title,H e,H h,H prompt,U f,Blob *out){
     cryptSize=in->size;*out=*in;return 1;
 }
 ABI int win_wsprintfW(W *out,S format,...){
-    __builtin_ms_va_list v;__builtin_ms_va_start(v,format);
+    __builtin_va_list v;__builtin_va_start(v,format);
     if(has(format,u"SYSTEM")){
         S part=__builtin_va_arg(v,S);copy(out,part);
         S selected=__builtin_va_arg(v,S);
@@ -321,7 +321,7 @@ ABI int win_wsprintfW(W *out,S format,...){
         assert(eq(__builtin_va_arg(v,S),u"C:\\Test folder\\BrisaDNS.exe"));
         copy(out,runCommand);
     }else out[0]=0;
-    __builtin_ms_va_end(v);return out[0]?1:0;
+    __builtin_va_end(v);return out[0]?1:0;
 }
 ABI U win_GetBestInterfaceEx(const void *dest,U *out){
     if(test==88){

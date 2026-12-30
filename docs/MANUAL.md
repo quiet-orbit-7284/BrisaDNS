@@ -1,4 +1,4 @@
-# Brisa DNS 0.22.0 beta
+# Brisa DNS 0.23.0 beta
 
 Cliente portátil ou instalável em português para Windows 10 x64, versão 2004 (build 19041) ou posterior, e Windows 11 x64. Usa a API SetInterfaceDnsSettings do Windows. Os dois executáveis estão sem assinatura digital. O autoteste local não cobre o uso com VPN ou a troca do DNS da placa. Leia o guia antes de alterar o DNS do seu adaptador.
 
@@ -246,15 +246,9 @@ Esta versão implementa TLS 1.2 via Schannel, HTTPS com HTTP/1.1 e DNS comum. Ca
 
 ## Validação desta versão
 
-Os testes em Linux cobriram 30 cenários de integração com sockets locais, 90 simulações do objeto x64 com chamadas do Windows substituídas, 15 situações simuladas do instalador e verificações adicionais de filtros, rotas, perfis, histórico e geolocalização. O teste de troca usa serviços locais, uma conexão TCP persistente e configurações simuladas de registro e login. Verifica falha do candidato, espera excessiva, sucesso, invalidação do cache e preservação das regras. O teste de 100 consultas DoH idênticas retornou 99 do cache e enviou uma ao servidor local. Com no-store houve três encaminhamentos para três pedidos. Esse resultado não prevê a latência de sua rede.
+O aplicativo, a interface e o instalador usam Rust. Os testes automáticos no Windows Server 2022 x64 verificam a abertura dos executáveis, o proxy DNS local, as posições dos controles das oito páginas, os temas e os ícones. O relatório DESEMPENHO.md e as amostras em medicoes.csv acompanham o ZIP. Os resultados dependem da máquina e do tipo de uso.
 
-A simulação de login com backup da sessão anterior reproduziu o bloqueio na 0.18. Com a 0.19, a mesma configuração passou pela autorização simulada e pelo proxy local. Outros testes verificaram a recusa da permissão, a mudança de DNS, a porta ocupada e o encerramento do Windows confirmado ou cancelado. Os testes cobrem o retorno do túnel, a rejeição de redes ambíguas, o endereço secundário do mesmo provedor e a restauração após falha parcial. A preparação do jogo usa um servidor local simulado para o domínio e uma consulta UDP ao proxy.
-
-Os testes também conferem os símbolos da bandeja, a montagem da URL NextDNS, o caminho DoH com nome do dispositivo em um servidor local, avisos de conexão, silenciamento, abertura oculta, indisponibilidade da bandeja e reinício do Explorer. O teste local usa dados sintéticos. Sete testes DoH com destino exclusivo a servidores de laboratório simulam respostas de Control D, NextDNS e AdGuard. Os testes de início simulam tarefa ausente, desativada ou modificada, mudança de pasta, leitura tardia do perfil, abertura duplicada, chegada tardia da VPN, rota incorreta e aceitação ou recusa da permissão do Windows. O teste de porta ocupada usa um servidor local e força a falha da primeira abertura da porta. A montagem das condições para o Edge foi testada com a exceção ligada e desligada. Nenhum perfil real foi consultado.
-
-Foram verificadas a estrutura dos arquivos PE, a tabela de importação e a identidade do aplicativo dentro do instalador. Testes com AddressSanitizer e UndefinedBehaviorSanitizer cobriram as partes portáteis de rede, análise e testes de política de conexão. Faltam validação do instalador, interface, login, Schannel, elevação, filtros reais, Edge, Agendador, X-VPN, login no Marvel Rivals e IP público no Windows. Não houve instalação ou alteração de rede no seu PC.
-
-Os testes novos verificam o modo de uma placa, a restauração com e sem a exceção do Edge, a recusa de adaptador virtual nesse modo, falha dos filtros, rota atrasada e a preservação de um perfil antigo de duas placas. As consultas IPv4 e IPv6 também foram simuladas com pacotes de teste, incluindo respostas bloqueadas, mistas, assinadas e em cache.
+Também há testes em Linux com respostas DNS sintéticas, chamadas simuladas das APIs do Windows e casos de instalação, troca de servidor, início e recuperação. A validação não inclui o login em uma conta pessoal do Windows, a aplicação de filtros e rotas reais, a X-VPN, o Edge ou o jogo. O autoteste usa o endereço local e dispensa alterações no DNS do adaptador.
 
 ## Referências
 

@@ -2,13 +2,13 @@
 
 Cliente DNS para **Windows 10 e 11 x64**, em português do Brasil. Cadastre vários serviços, troque o provedor principal com um clique e acompanhe as consultas recebidas pelo Brisa.
 
-**[Versões e downloads](../../releases)** · [Notas da 0.22.0 beta](NOTAS.md) · [Manual](docs/MANUAL.md) · [Jogos e VPN](JOGOS.txt) · [Compilação e testes](DESENVOLVIMENTO.md)
+**[Versões e downloads](../../releases)** · [Notas da 0.23.0 beta](NOTAS.md) · [Manual](docs/MANUAL.md) · [Jogos e VPN](JOGOS.txt) · [Compilação e testes](DESENVOLVIMENTO.md)
 
-## Brisa DNS 0.22.0 beta
+## Brisa DNS 0.23.0 beta
 
-O núcleo que lê as consultas DNS, valida as respostas e calcula a validade do cache agora usa Rust. Os temas e ícones são compactados sem perda na compilação. A tela carrega uma imagem de fundo por vez e libera as imagens ao minimizar para a bandeja.
+**[Baixar para Windows x64](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/v0.23.0-beta/BrisaDNS-0.23.0-beta-Windows-x64.zip)** · [Ver lançamento e SHA-256](https://github.com/quiet-orbit-7284/BrisaDNS/releases/tag/v0.23.0-beta) · [Ver medições de RAM e CPU](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/v0.23.0-beta/DESEMPENHO.md)
 
-O ZIP da 0.22.0 beta é publicado em [Releases](../../releases) após a compilação e o autoteste no Windows. A pasta [distribuicao](distribuicao/) contém o [pacote anterior, 0.21.0 beta](distribuicao/BrisaDNS-Windows-x64.zip).
+O aplicativo, a interface nativa do Windows e o instalador são escritos em Rust. A versão 0.23 preserva o visual e os perfis da 0.22. O cache passa a reservar memória de acordo com o tamanho das respostas. A comparação com a versão anterior inclui memória residente, memória privada, tempo e ciclos de CPU.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/tema-escuro.png">
@@ -46,7 +46,7 @@ O aplicativo também oferece temas claro e escuro, tela cheia com **F11** e um i
 
 ## Jogos e X-VPN
 
-Na versão **0.21.0 beta**, o modo **Jogos / X-VPN sem placa virtual** permite usar o Wi-Fi ou Ethernet quando a VPN não fornece uma interface separada. O Brisa verifica a configuração DNS da placa e a rota local até o provedor. A X-VPN decide quais aplicativos entram no túnel.
+O modo **Jogos / X-VPN sem placa virtual** permite usar o Wi-Fi ou Ethernet quando a VPN não fornece uma interface separada. O Brisa verifica a configuração DNS da placa e a rota local até o provedor. A X-VPN decide quais aplicativos entram no túnel.
 
 | Sua configuração | Modo do Brisa |
 | --- | --- |
@@ -68,27 +68,25 @@ Se o jogo falhar ao entrar, feche também o inicializador e use **Preparar jogo*
 
 ## Código e testes
 
-O projeto usa Rust e C com a API Win32. O ambiente de referência para compilar é Linux x86-64 com Rust estável (edição 2021), GCC, MinGW-w64, Make e Python 3. Instale o alvo do Rust para Windows com `rustup target add x86_64-pc-windows-gnu`. Os testes locais também usam OpenSSL e seus cabeçalhos de desenvolvimento.
+Em um computador de desenvolvimento com Windows x64, Rust estável (MSVC), ferramentas de compilação da Microsoft, SDK do Windows e PowerShell 7, execute os comandos abaixo.
 
-```sh
-git clone https://github.com/guilhermecursi/BrisaDNS.git
+```powershell
+git clone https://github.com/quiet-orbit-7284/BrisaDNS.git
 cd BrisaDNS
-make pacote
+pwsh -File tools/compilar.ps1
 ```
 
-O ZIP e os executáveis saem em `build/`. Veja o [guia técnico](DESENVOLVIMENTO.md) para revisar os testes, gerar prévias e validar o comportamento em uma máquina Windows.
-
-A versão 0.21.0 passou em 30 cenários de rede local, 90 simulações de chamadas do Windows e 15 cenários do instalador. Os testes foram executados em Linux. A validação em Windows real, com a X-VPN e o login no Marvel Rivals, continua pendente.
+Os dois executáveis ficam em `build/`. O [guia técnico](DESENVOLVIMENTO.md) explica a compilação, os testes, como reproduzir as medições em uma conta de teste e os limites da validação automática.
 
 | Pasta | Conteúdo |
 | --- | --- |
 | [rust](rust/) | Análise de pacotes DNS, tempos de cache e descompactação |
-| [src](src/) | Cliente, interface, recursos gráficos e instalador |
-| [tests](tests/) | Testes de transporte, proteção, inicialização e instalação |
-| [tools](tools/) | Geração de recursos, verificação de executáveis e prévias |
+| [src](src/) | Cliente em Rust, interface Win32, proxy, integração com o Windows e recursos gráficos |
+| [instalador](instalador/) | Instalação, atualização, reparo e remoção |
+| [tests](tests/) | Medições em Rust e simulações das APIs do Windows usadas nos testes Linux |
+| [tools](tools/) | Compilação, recursos, verificações e distribuição |
 | [docs](docs/) | Manual e imagens dos dois temas |
-| [distribuicao](distribuicao/) | Pacote do Windows 0.21.0 beta e valores SHA-256 |
 
 ## Encontrou um problema?
 
-[Abra um relato em português](https://github.com/guilhermecursi/BrisaDNS/issues/new/choose) com a versão do Windows, o modo de proteção e os passos para reproduzir a falha. Oculte o endereço IP, o ID do provedor, o nome do dispositivo e os domínios particulares. Não publique o histórico completo nem o arquivo de configuração.
+[Abra um relato em português](https://github.com/quiet-orbit-7284/BrisaDNS/issues/new/choose) com a versão do Windows, o modo de proteção e os passos para reproduzir a falha. Oculte o endereço IP, o ID do provedor, o nome do dispositivo e os domínios particulares. Não publique o histórico completo nem o arquivo de configuração.

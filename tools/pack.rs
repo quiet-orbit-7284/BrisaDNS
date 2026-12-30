@@ -2,7 +2,6 @@
 #[path = "../rust/codec.rs"]
 mod codec;
 
-use std::{env, fs};
 
 fn literals(out: &mut Vec<u8>, src: &[u8]) {
     if !src.is_empty() {
@@ -47,14 +46,11 @@ fn pack(src: &[u8]) -> Vec<u8> {
     out
 }
 
-fn main() {
-    let args: Vec<_> = env::args().collect();
-    let src = fs::read(&args[1]).expect("recurso de entrada");
-    let packed = pack(&src);
-    assert!(packed.len() < src.len(), "recurso sem redução de tamanho");
+pub fn verified(src: &[u8]) -> Vec<u8> {
+    let packed = pack(src);
+    assert!(packed.len() < src.len());
     let mut decoded = vec![0; src.len()];
     assert!(codec::unpack(&packed, &mut decoded).is_some() && decoded == src,
             "o recurso não foi recuperado sem perda");
-    println!("{}: {} → {} bytes", args[1], src.len(), packed.len());
-    fs::write(&args[2], packed).expect("recurso compactado");
+    packed
 }

@@ -1,4 +1,4 @@
-BRISA DNS   /   0.22 BETA                                   WINDOWS x64
+BRISA DNS   /   0.23 BETA                                   WINDOWS x64
 
 Se a X-VPN não aparece entre os adaptadores
 
@@ -6,7 +6,7 @@ Veja JOGOS.txt. O modo Jogos / X-VPN sem placa virtual usa um Wi-Fi ou Ethernet 
 
 Retomada após uma interrupção
 
-O Brisa 0.22 verifica o último perfil e o backup ao entrar na conta. Deixe a X-VPN conectar e aguarde o teste da rota nos modos de túnel. Para tentar novamente, use Retomar quando disponível. Se o identificador da placa ou o DNS mudou, confira as interfaces e use Restaurar DNS antes de fazer uma nova conexão. O Brisa mantém os filtros e a exceção do Edge conforme o modo escolhido.
+O Brisa 0.23 verifica o último perfil e o backup ao entrar na conta. Deixe a X-VPN conectar e aguarde o teste da rota nos modos de túnel. Para tentar novamente, use Retomar quando disponível. Se o identificador da placa ou o DNS mudou, confira as interfaces e use Restaurar DNS antes de fazer uma nova conexão. O Brisa mantém os filtros e a exceção do Edge conforme o modo escolhido.
 
 Guia do TÚNEL COMPLETO com a X-VPN e o seu provedor de DNS
 

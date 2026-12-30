@@ -1,3 +1,0 @@
-ab15ba938c14a6e013a8f6accbffb5912d2f6c5fc70767a46e095a9f4e9ea657  BrisaDNS.exe
-5ab743144e4500c25d582bbfdcaf5c69a4edfd41c9d499cc5d2e2edb69c1957b  Instalar-BrisaDNS.exe
-b411271c053cba3df142eb86f80329df9ba7ea5536bbdf72b2cd4e624b4e68a1  BrisaDNS-Windows-x64.zip

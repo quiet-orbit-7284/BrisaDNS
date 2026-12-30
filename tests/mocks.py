@@ -1,12 +1,18 @@
 import subprocess as sp
 def run(*cmd):sp.run(cmd,check=True)
 def symbols(*args):
-    return {l.split()[-1] for l in sp.check_output(['nm',*args],text=True).splitlines() if l.strip()}
-run('objcopy','--prefix-symbols=win_','build/app.o','build/mock-app.o')
+    return {l.split()[-1] for l in sp.check_output(['nm',*args],text=True,stderr=sp.DEVNULL).splitlines() if l.strip()}
+from pathlib import Path
+Path('build').mkdir(exist_ok=True)
+run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-type=staticlib','instalador/main.rs','-o','build/libsetup.a')
+run('gcc','-std=c11','-O2','-fshort-wchar','tests/install.c','build/libsetup.a','-o','build/install','-pthread','-ldl','-lm')
+run('build/install')
+run('rustc','--edition=2021','-O','--crate-name=brisa_core','--crate-type=rlib','rust/lib.rs','-o','build/libbrisa_core.rlib')
+run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-type=staticlib','--extern','brisa_core=build/libbrisa_core.rlib','src/main.rs','-o','build/libcliente.a')
 run('gcc','-c','-Wall','-Wextra','-O2','-fno-strict-aliasing','-maccumulate-outgoing-args','tests/winmock.c','-o','build/mock.o')
-missing=symbols('-u','build/mock-app.o')-symbols('--defined-only','build/mock.o')
+missing={n for n in symbols('-u','build/libcliente.a') if n.startswith('win_')}-symbols('--defined-only','build/mock.o')
 noop={'win_'+name for name in ('SetWindowSubclass SetFocus AcquireSRWLockShared ReleaseSRWLockShared TryAcquireSRWLockExclusive MonitorFromWindow SetWindowPos SetWindowLongW DeleteObject IsWindowVisible DwmSetWindowAttribute InitCommonControlsEx AcquireSRWLockExclusive ReleaseSRWLockExclusive SetProcessDPIAware GetModuleHandleW GetDC ReleaseDC CreateFontW CreateSolidBrush LoadIconW LoadCursorW AdjustWindowRectEx InvalidateRect RegisterWindowMessageW Shell_NotifyIconW SetTimer UpdateWindow').split()}
-run('gcc','build/mock.o','build/mock-app.o','-o','build/mock','-pthread',*[f"-Wl,--defsym,{name}="+("win_ok" if name in noop else "abort") for name in sorted(missing)])
+run('gcc','build/mock.o','build/libcliente.a','-o','build/mock','-pthread','-ldl','-lm',*[f"-Wl,--defsym,{name}="+("win_ok" if name in noop else "abort") for name in sorted(missing)])
 for test in range(13):run('build/mock',str(test))
 import socket, threading, struct
 from contextlib import ExitStack

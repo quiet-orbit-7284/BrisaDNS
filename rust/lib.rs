@@ -6,6 +6,8 @@
 
 mod codec;
 mod dns;
+pub use dns::cache_ttl;
+pub use codec::unpack;
 #[cfg(test)]
 mod tests;
 

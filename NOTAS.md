@@ -1,23 +1,28 @@
-# Brisa DNS 0.22.0 beta para Windows x64
+# Brisa DNS 0.23.0 beta
+
+**Windows 10 (2004 ou posterior) e Windows 11, x64**
 
 ## O que mudou
 
-- O Brisa agora interpreta as perguntas DNS, confere as respostas e calcula a validade das entradas de cache em Rust. Essas rotinas trabalham diretamente nos buffers recebidos, sem alocar memória por consulta.
-- O aplicativo carrega as imagens compactadas quando precisa desenhá-las. O tema claro e o escuro compartilham um único espaço para a imagem de fundo. Ao minimizar para a bandeja, o Brisa libera os buffers de imagem e ícones, que juntos ocupam até 2.231.680 bytes. A compilação compara os pixels reconstruídos com os originais antes de gerar o executável.
-- Ao limpar o cache, o Brisa apaga os dados das posições usadas. Antes, ele reescrevia as 512 posições mesmo quando o cache estava vazio.
-- Respostas com endereços IPv4 ou IPv6 de tamanho incorreto ficam fora do cache. O limite continua em 120 segundos e respeita o menor tempo de validade informado pelo serviço.
-- O aplicativo e o instalador agora são compilados para Windows x64 com MinGW-w64. A geração das tabelas de importação e dos recursos usa as ferramentas nativas desse conjunto.
-- Há novos testes para mensagens DNS incompletas, nomes e ponteiros inválidos, limites do EDNS, validade do cache e imagens danificadas.
+- O aplicativo inteiro e o instalador passaram para Rust. A versão anterior já usava Rust para analisar pacotes DNS. Esta versão também inclui a interface Win32, o proxy, a integração de rede, a bandeja, as notificações e o início automático.
+- O cache reserva espaço conforme o tamanho das consultas e respostas salvas. Ao limpar o cache, o Brisa libera essas alocações. Ele mantém o limite de 512 entradas e recalcula o tempo restante de cada resposta.
+- O instalador continua a oferecer instalação, atualização, reparo e remoção por usuário. O pacote inclui a versão portátil.
+- O visual foi preservado. A verificação compara as posições dos controles de oito páginas, os dois fundos, os 31 símbolos e os ícones da bandeja com a versão 0.22.
+- O pacote inclui o relatório de RAM e CPU e as amostras em CSV. Veja as medições e a variação do tamanho dos executáveis abaixo.
+
+## Compatibilidade
+
+Os perfis, a troca rápida, as regras, os rankings, a identificação no NextDNS, a exceção do Edge e os modos de jogos e VPN mantêm o mesmo formato e as mesmas opções. Se a X-VPN não criar uma placa virtual, escolha **Jogos / X-VPN sem placa virtual**. A atualização preserva o modo salvo.
 
 ## Como atualizar
 
-1. Exporte suas configurações pelo Brisa e guarde o arquivo em local privado.
-2. Desconecte o Brisa, confirme que o DNS do adaptador foi restaurado e saia pelo ícone da bandeja.
-3. Extraia o ZIP da versão 0.22.0 beta em uma pasta nova e execute `Autoteste.cmd`. O teste usa o endereço local, sem alterar o DNS da placa.
-4. Se o teste passar, execute `Instalar-BrisaDNS.exe` ou abra `BrisaDNS.exe` para usar a versão portátil. Confira o servidor e o modo de proteção antes de conectar.
+1. Exporte as configurações e guarde o arquivo em local privado.
+2. Desconecte o Brisa e saia pelo ícone da bandeja. Resolva qualquer restauração pendente antes de instalar.
+3. Confira o SHA-256 do ZIP, extraia tudo em uma pasta nova e rode `Autoteste.cmd`.
+4. Execute `Instalar-BrisaDNS.exe` e confirme a atualização ou abra `BrisaDNS.exe` para uso portátil. Confira o perfil selecionado e o início automático em **Opções**.
 
-## Compatibilidade e limites
+## O que foi testado
 
-A interface, o instalador e a integração com o Windows continuam em C. O formato das configurações, os perfis de DNS, a identificação do NextDNS, os modos da X-VPN e a exceção do Edge permanecem iguais. Não é necessário instalar Rust no Windows.
+A compilação inclui testes de pacotes DNS, cache, empresas e países, filtros de jogo, 90 cenários de simulação do cliente e 15 do instalador. No Windows Server 2022 x64, o processo de publicação abre as duas versões, confere o layout, instala o aplicativo, verifica o atalho, testa cancelamento, atualização e remoção, executa os autotestes e compara os recursos. O instalador contém uma cópia idêntica do aplicativo portátil.
 
-O pacote é destinado ao Windows 10 x64 a partir da versão 2004 e ao Windows 11 x64. Os executáveis não têm assinatura digital. A redução do tamanho em disco não mede consumo de memória, velocidade da rede ou latência. O autoteste local não comprova o funcionamento de VPNs e jogos.
+Esta beta ainda não tem assinatura digital. O login real no Windows, a aplicação de filtros de rede com privilégios, a X-VPN, o Edge e o Marvel Rivals precisam de validação em um PC de uso real. Os testes locais não demonstram que o erro 2100 foi resolvido.
