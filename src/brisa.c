@@ -650,10 +650,12 @@ __attribute__((no_stack_protector)) void start(void){
     }
     if(applying)ExitProcess(14);
     if(argc==2 && weq(argv[1],L"--restore"))ExitProcess(helper(0,0,0,0,0,0,0));
+    int quietTest=argc==2 && weq(argv[1],L"--autoteste-ci");
     byte wsa[512];
-    if(WSAStartup(0x202,wsa)){MessageBoxW(0,L"Falha ao iniciar o Winsock.",TITLE,16);ExitProcess(2);}
+    if(WSAStartup(0x202,wsa)){if(quietTest)ExitProcess(2);MessageBoxW(0,L"Falha ao iniciar o Winsock.",TITLE,16);ExitProcess(2);}
     int line=selftest();
-    if(!line && argc==2 && weq(argv[1],L"--autoteste")){
+    if(quietTest && line)ExitProcess(3);
+    if(!line && argc==2 && (quietTest || weq(argv[1],L"--autoteste"))){
         W id[770]=L"c2ke6y";
         int assets=nextdns_url(id) && weq(id,L"https://dns.nextdns.io/c2ke6y");
         W device[DEVICE_CAP];
@@ -663,6 +665,11 @@ __attribute__((no_stack_protector)) void start(void){
             with_device(id,L"") && weq(id,L"https://dns.nextdns.io/c2ke6y");
         H module=GetModuleHandleW(0);
         for(int j=1;j<=7;j++)if(!LoadIconW(module,WINID(j)))assets=0;
+        if(quietTest){
+            instance=module;
+            if(!assets || !pixels(201,1624*432*3) || !pixels(202,1624*432*3) ||
+               !pixels(201,1624*432*3) || !pixels(203,IC_COUNT*4096))ExitProcess(5);
+        }
         if(!assets){
             MessageBoxW(0,L"Falha ao conferir os ícones ou o modelo NextDNS. Extraia novamente o aplicativo.",TITLE,16);
             ExitProcess(4);
@@ -670,6 +677,7 @@ __attribute__((no_stack_protector)) void start(void){
         int ok=start_engine(1,5354) && loopcheck(1,5354);
         stop_engine();
         for(int j=0;j<100 && !drained();j++)Sleep(20);
+        if(quietTest)ExitProcess(ok?0:4);
         MessageBoxW(0,ok?L"Rankings, formato de nome no NextDNS, ícones e proxy local em 127.0.0.1:5354 aprovados (UDP e TCP). Nenhum adaptador alterado.":L"Falha no teste local. Confira se a porta 5354 está livre. Nenhum adaptador alterado.",TITLE,ok?64:16);
         ExitProcess(ok?0:4);
     }

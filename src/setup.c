@@ -96,7 +96,7 @@ static int install(void){
         }
         if(choice!=6)return 0;
     }
-    wsprintfW(ask,L"Instalar o Brisa DNS 0.21 beta para seu usuário e criar um atalho no menu Iniciar?\n\n%s\n\nA instalação mantém o DNS e a inicialização do Windows como estão.%s",exe,
+    wsprintfW(ask,L"Instalar o Brisa DNS 0.22 beta para seu usuário e criar um atalho no menu Iniciar?\n\n%s\n\nA instalação mantém o DNS e a inicialização do Windows como estão.%s",exe,
         !backup?L"\n\nO backup de DNS pendente será preservado. Abra o Brisa pelo menu Iniciar para retomar a conexão.":L"");
     if(MessageBoxW(0,ask,TITLE,0x124)!=6)return 0;
     if(!folder(programs) || !folder(dir) || !unpack(temp,exe))return 1;

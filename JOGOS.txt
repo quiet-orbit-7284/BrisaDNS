@@ -1,4 +1,4 @@
-BRISA DNS 0.21.0 BETA    /    MARVEL RIVALS E X-VPN
+BRISA DNS 0.22.0 BETA    /    MARVEL RIVALS E X-VPN
 
 Se o jogo está excluído da VPN, o login apresenta o erro 2100 e o Windows só mostra Wi-Fi ou Ethernet, use o novo modo Jogos / X-VPN sem placa virtual. Os dois modos de jogo anteriores exigem uma interface virtual e uma placa de rede. O código 2100 por si só não identifica a causa.
 

@@ -106,7 +106,7 @@ static void shell(H dc){
     TXT(28,309,165,21,0,MUTED,L"MONITORAMENTO");
     TXT(28,443,165,21,0,MUTED,L"SISTEMA");
     fillbox(dc,rect(24,585,156,1),LINE);
-    TXT(28,676,166,31,10,SUB,L"v0.21.0   ·   Beta");
+    TXT(28,676,166,31,10,SUB,L"v0.22.0   ·   Beta");
     Str titles[]={L"Conexão",L"Servidores",L"Regras por domínio",L"Atividade",L"Rankings",L"Opções",L"Proteção",L"Meus DNS"};
     TXT(236,15,396,48,5,INK,titles[page]);
     if(page && page!=7){

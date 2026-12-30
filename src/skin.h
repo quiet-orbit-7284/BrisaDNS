@@ -4,15 +4,26 @@
 typedef struct {U size;int w,h;u16 planes,bits;U rest[6];} DibHeader;
 _Static_assert(sizeof(DibHeader)==40,"BITMAPINFOHEADER");
 static int hot[LASTID],isCombo[LASTID];
+// Só a thread da interface usa estes buffers. Os dois temas compartilham
+// a mesma área. O proxy em segundo plano não precisa descompactar as imagens.
 static const byte *pixels(int id,U size){
-    static const byte *data[3];int k=id-201;
-    if(!data[k]){
-        H res=FindResourceW(instance,WINID(id),WINID(10));
-        if(!res || SizeofResource(instance,res)!=size)return 0;
-        H h=LoadResource(instance,res);
-        if(h)data[k]=LockResource(h);
-    }
-    return data[k];
+    static byte scene[1624*432*3],masks[IC_COUNT*4096];
+    static int theme,icons;
+    if(id<201 || id>203 || size!=(id==203?sizeof masks:sizeof scene))return 0;
+    int *loaded=id==203?&icons:&theme;
+    byte *dst=id==203?masks:scene;
+    if(*loaded==id)return dst;
+    H res=FindResourceW(instance,WINID(id),WINID(10));
+    if(!res)return 0;
+    U n=SizeofResource(instance,res);
+    if(!n || n>=size)return 0;
+    H h=LoadResource(instance,res);
+    if(!h)return 0;
+    const byte *data=LockResource(h);
+    *loaded=0;
+    if(!data || !brisa_unpack(data,n,dst,size))return 0;
+    *loaded=id;
+    return dst;
 }
 static void bitmap(H dc,Rect box,const void *bits,int width,int height,int depth){
     DibHeader h={.size=40,.w=width,.h=-height,.planes=1,.bits=depth};

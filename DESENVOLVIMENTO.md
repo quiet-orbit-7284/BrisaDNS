@@ -1,12 +1,21 @@
 # Compilação e testes
 
-Projeto em C para Windows x64. A compilação de referência foi feita em Linux x86-64, com GCC 14, GNU binutils 2.44, Make e Python 3. O linker precisa indicar i386pep na saída de “ld -V”. Para os testes são necessários os headers e bibliotecas de desenvolvimento do OpenSSL e o comando openssl. Não são necessários downloads durante a compilação.
+Projeto em Rust e C para Windows x64. Use Linux x86-64 com rustc estável para x86_64-unknown-linux-gnu (edição 2021), GCC, GNU binutils, Make e Python 3. O linker precisa indicar i386pep na saída de “ld -V”. Para os testes são necessários os headers e bibliotecas de desenvolvimento do OpenSSL e o comando openssl. Não são necessários downloads durante a compilação.
 
     make clean
-    make
-    make test
+    make pacote
+    make sanitize
 
 As saídas são build/BrisaDNS.exe e build/Instalar-BrisaDNS.exe. O Makefile seleciona a convenção de chamada da Microsoft e wchar_t de 16 bits. O arquivo src/win.h declara a parte necessária da ABI de 64 bits. tools/pe.py gera os recursos e a tabela de importações das DLLs do sistema. O executável usa ponto de entrada próprio, ASLR, DEP e proteção de pilha com aleatoriedade do Windows. Este build não inclui assinatura Authenticode nem informações de unwind x64. Não depende de .NET, OpenSSL ou Python no computador de destino.
+
+## Versão 0.22 e núcleo em Rust
+
+- O alvo `make pacote` executa os testes e monta o ZIP na pasta `build/`. `make test` roda as verificações sem gerar o ZIP. O arquivo `docs/testes-linux.log` é o relatório histórico da versão anterior.
+- `rust/dns.rs` concentra a leitura da pergunta e do EDNS, as verificações da resposta e o cálculo de TTL para o cache positivo. `rust/lib.rs` limita o uso de ponteiros à interface com C. O chamador mantém a propriedade dos buffers. As posições ocupadas do cache são rastreadas e apagadas sob a mesma trava.
+- O código de produção em Rust usa `no_std`, sem dependências de terceiros. O compilador gera um objeto ELF x86-64 sem red zone. As funções públicas usam `extern "win64"`, compatível com o atributo `ms_abi` do GCC inclusive nos testes em Linux. O link parcial agrupa seções e rejeita símbolos externos no núcleo antes de gerar a tabela de importações. A geração do PE continua a cargo do GNU ld. O instalador inclui o executável resultante.
+- `tools/pack.rs` codifica literais de até 128 bytes e repetições de até 130 bytes a uma distância máxima de 65.535 bytes. Ele descompacta cada resultado com o mesmo decodificador do programa e exige igualdade com a imagem original. `tools/validate.py` compara os recursos incorporados ao PE com os arquivos verificados.
+- `tools/pacote.py` exige que ambos os executáveis sejam menores que os da 0.21.0 beta, confere o ZIP e anexa às notas uma tabela de tamanhos. Para comparar uso de RAM, meça as mesmas condições no Windows com os mesmos perfis e o mesmo histórico, separando inicialização na bandeja, janela aberta e troca de tema.
+- O fluxo no GitHub executa a compilação e os testes em Linux, depois extrai o ZIP e roda `BrisaDNS.exe --autoteste-ci` no Windows. Esse modo verifica os recursos e o proxy em loopback sem alterar os adaptadores e sem exigir confirmação em uma janela. O fluxo só cria a pré-versão a partir de `main` após essas etapas. É possível executá-lo manualmente pela página Actions quando estiver na ramificação principal.
 
 ## Mudanças na versão 0.21
 

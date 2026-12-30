@@ -62,8 +62,11 @@ def payload(kind,num):
 if setup:assert payload(10,101)==Path(sys.argv[1]).with_name("BrisaDNS.exe").read_bytes()
 assert len(payload(3,1))>1024
 if not setup:
-    assert len(payload(10,201))==len(payload(10,202))==1624*432*3
-    assert payload(10,201)!=payload(10,202) and len(payload(10,203))==31*64*64
+    for i,name in enumerate(('dia','noite','glyphs'),201):
+        packed=payload(10,i)
+        assert packed==Path(sys.argv[1]).with_name(name+'.brc').read_bytes()
+        assert 0<len(packed)<(31*64*64 if i==203 else 1624*432*3)
+    assert payload(10,201)!=payload(10,202)
     assert 'StretchDIBits' in dlls['GDI32.dll'] and 'SetWindowSubclass' in dlls['COMCTL32.dll']
     assert 'Shell_NotifyIconW' in dlls['SHELL32.dll']
     assert {'GetComputerNameExW','WideCharToMultiByte','MultiByteToWideChar'}<=set(dlls['KERNEL32.dll'])

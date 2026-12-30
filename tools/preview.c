@@ -74,13 +74,20 @@ int DrawTextW(H dc,Str s,int n,Rect *r,U flags){
     return h;
 }
 static byte resources[3][2104704];
-H FindResourceW(H m,Str id,Str type){return (H)id;}
-U SizeofResource(H h,H r){return (Q)r==203?IC_COUNT*4096:2104704;}
-H LoadResource(H m,H res){
-    int i=(Q)res-201;const char *files[]={"src/dia.bin","src/noite.bin","src/glyphs.bin"};
-    FILE *f=fopen(files[i],"rb");assert(f);
-    assert(fread(resources[i],1,sizeof resources[i],f)==SizeofResource(m,res));fclose(f);return resources[i];
+static U sizes[3];
+H FindResourceW(H m,Str id,Str type){
+    int i=(Q)id-201;
+    const char *files[]={"build/dia.brc","build/noite.brc","build/glyphs.brc"};
+    assert(i>=0 && i<3);
+    if(!sizes[i]){
+        FILE *f=fopen(files[i],"rb");assert(f);
+        sizes[i]=fread(resources[i],1,sizeof resources[i],f);
+        assert(sizes[i] && feof(f));fclose(f);
+    }
+    return (H)id;
 }
+U SizeofResource(H h,H r){return sizes[(Q)r-201];}
+H LoadResource(H m,H res){return resources[(Q)res-201];}
 H LockResource(H h){return h;}
 int SetStretchBltMode(H dc,int m){return 1;}
 int SetBrushOrgEx(H dc,int x,int y,Point *old){return 1;}

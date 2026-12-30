@@ -89,7 +89,7 @@ for k in range(1,2 if setup else 8):
     groups[k]=group
 entries={3:icons,14:groups,24:{1:(root/'src/manifest.xml').read_bytes()}}
 if setup:entries[10]={101:(build/'BrisaDNS.exe').read_bytes()}
-else:entries[10]={i+201:(root/'src'/(name+'.bin')).read_bytes() for i,name in enumerate(['dia','noite','glyphs'])}
+else:entries[10]={i+201:(build/(name+'.brc')).read_bytes() for i,name in enumerate(['dia','noite','glyphs'])}
 entries=dict(sorted(entries.items()))
 p('.section .rsrc,"a"\n.align 4\nresources:')
 def directory(name,pairs):
