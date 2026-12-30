@@ -23,6 +23,6 @@ Os perfis, a troca rápida, as regras, os rankings, a identificação no NextDNS
 
 ## O que foi testado
 
-A compilação inclui testes de pacotes DNS, cache, empresas e países, filtros de jogo, 90 cenários de simulação do cliente e 15 do instalador. No Windows Server 2022 x64, o processo de publicação abre as duas versões, confere o layout, executa os autotestes e compara os recursos. O instalador contém uma cópia idêntica do aplicativo portátil.
+A compilação inclui testes de pacotes DNS, cache, empresas e países, filtros de jogo, 90 cenários de simulação do cliente e 15 do instalador. No Windows Server 2022 x64, o processo de publicação abre as duas versões, confere o layout, instala o aplicativo, verifica o atalho, testa cancelamento, atualização e remoção, executa os autotestes e compara os recursos. O instalador contém uma cópia idêntica do aplicativo portátil.
 
-Esta beta ainda não tem assinatura digital. A instalação interativa, o login real no Windows, a aplicação de filtros de rede com privilégios, a X-VPN, o Edge e o Marvel Rivals precisam de validação em um PC de uso real. Os testes locais não demonstram que o erro 2100 foi resolvido.
+Esta beta ainda não tem assinatura digital. O login real no Windows, a aplicação de filtros de rede com privilégios, a X-VPN, o Edge e o Marvel Rivals precisam de validação em um PC de uso real. Os testes locais não demonstram que o erro 2100 foi resolvido.

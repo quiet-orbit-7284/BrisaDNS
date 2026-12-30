@@ -11,6 +11,12 @@ if ((Get-FileHash "build\$archive" -Algorithm SHA256).Hash -ne 'e2f49a61c4befb1f
     throw 'O SHA-256 do pacote de referência 0.22.0 não confere.'
 }
 Expand-Archive "build\$archive" -DestinationPath build\anterior -Force
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    rustc --edition=2021 -O tests/instalacao.rs -o build\instalacao.exe
+    if ($LASTEXITCODE) {throw 'Falha ao compilar o teste de instalação'}
+    & .\build\instalacao.exe
+    if ($LASTEXITCODE) {throw 'Falha no teste de instalação'}
+}
 rustc --edition=2021 -O tests/medir.rs -o build\medir.exe
 if ($LASTEXITCODE) {throw 'Falha ao compilar o teste de desempenho'}
 & .\build\medir.exe

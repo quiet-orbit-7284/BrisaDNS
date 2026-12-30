@@ -32,7 +32,9 @@ jobs:
       - name: Compilar o cliente para Windows
         shell: pwsh
         run: ./tools/compilar.ps1
-      - name: Comparar o layout e medir RAM e CPU no Windows
+      - name: Testar a instalação, comparar o layout e medir RAM e CPU no Windows
+        env:
+          BRISA_VM_TEMPORARIA: ${{ runner.environment }}
         shell: pwsh
         run: |
           ./tools/medir.ps1
