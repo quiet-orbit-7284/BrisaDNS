@@ -24,3 +24,12 @@ strip = "symbols"
 
 [profile.dev]
 overflow-checks = false
+
+[[bin]]
+name = "InstalarBrisaDNS"
+path = "instalador/main.rs"
+required-features = ["instalador"]
+test = false
+
+[features]
+instalador = []

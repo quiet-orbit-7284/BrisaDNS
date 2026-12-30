@@ -1,0 +1,5 @@
+version = 4
+
+[[package]]
+name = "brisa-dns"
+version = "0.23.0-beta"

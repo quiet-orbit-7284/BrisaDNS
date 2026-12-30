@@ -3,7 +3,23 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#include "../src/setup.c"
+#include <stdint.h>
+typedef uint8_t byte;
+typedef uint16_t W;
+typedef uint32_t U;
+typedef void *H;
+typedef const W *Str;
+typedef struct {U d;W s,t;byte e[8];} Guid;
+typedef struct {void **v;} Com;
+#define HKLM ((H)(intptr_t)(int)0x80000002)
+#define HKCU ((H)(intptr_t)(int)0x80000001)
+#define APPKEY L"Software\\BrisaDNS"
+#define LOGIN_TASK L"TarefaLogin1"
+#define WINID(n) ((Str)(uintptr_t)(n))
+extern int install(void);
+int wsprintfW(W*,Str,...);
+static int weq(Str a,Str b){while(*a && *a==*b){a++;b++;}return *a==*b;}
+static void wcopy(W *d,int n,Str s){while(n-->1 && *s)*d++=*s++;*d=0;}
 static int locks,notice,state,exists,linked,confirm,written,flushed,deleted,moved,shortcut_set,created;
 static Str target=L"C:\\User\\Programs\\BrisaDNS\\BrisaDNS.exe";
 static Str link=L"C:\\Menu\\Brisa DNS.lnk";

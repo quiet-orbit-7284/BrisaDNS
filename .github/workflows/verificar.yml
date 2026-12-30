@@ -30,4 +30,5 @@ jobs:
         with:
           persist-credentials: false
       - name: Compilar o cliente para Windows
-        run: cargo build --release --bin BrisaDNS --message-format short
+        shell: pwsh
+        run: ./tools/compilar.ps1

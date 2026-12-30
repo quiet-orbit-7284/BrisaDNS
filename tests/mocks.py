@@ -4,6 +4,9 @@ def symbols(*args):
     return {l.split()[-1] for l in sp.check_output(['nm',*args],text=True,stderr=sp.DEVNULL).splitlines() if l.strip()}
 from pathlib import Path
 Path('build').mkdir(exist_ok=True)
+run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-type=staticlib','instalador/main.rs','-o','build/libsetup.a')
+run('gcc','-std=c11','-O2','-fshort-wchar','tests/install.c','build/libsetup.a','-o','build/install','-pthread','-ldl','-lm')
+run('build/install')
 run('rustc','--edition=2021','-O','--crate-name=brisa_core','--crate-type=rlib','rust/lib.rs','-o','build/libbrisa_core.rlib')
 run('rustc','--edition=2021','-O','-Cpanic=abort','--crate-type=staticlib','--extern','brisa_core=build/libbrisa_core.rlib','src/main.rs','-o','build/libcliente.a')
 run('gcc','-c','-Wall','-Wextra','-O2','-fno-strict-aliasing','-maccumulate-outgoing-args','tests/winmock.c','-o','build/mock.o')
