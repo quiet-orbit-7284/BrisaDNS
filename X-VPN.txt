@@ -1,0 +1,58 @@
+BRISA DNS   /   0.21 BETA                                   WINDOWS x64
+
+Se a X-VPN não aparece entre os adaptadores
+
+Veja JOGOS.txt. O modo Jogos / X-VPN sem placa virtual usa um Wi-Fi ou Ethernet e deixa a rota dos aplicativos a cargo da X-VPN. O Brisa não comprova se o túnel está ativo nesse modo. O roteiro de túnel completo abaixo exige uma placa virtual.
+
+Retomada após uma interrupção
+
+O Brisa 0.21 verifica o último perfil e o backup ao entrar na conta. Deixe a X-VPN conectar e aguarde o teste da rota nos modos de túnel. Para tentar novamente, use Retomar quando disponível. Se o identificador da placa ou o DNS mudou, confira as interfaces e use Restaurar DNS antes de fazer uma nova conexão. O Brisa mantém os filtros e a exceção do Edge conforme o modo escolhido.
+
+Guia do TÚNEL COMPLETO com a X-VPN e o seu provedor de DNS
+
+Se algum jogo está excluído da X-VPN pelo túnel dividido, siga JOGOS.txt em vez deste roteiro.
+
+ANTES DE USAR
+
+Esta é uma integração experimental. Ela exige um adaptador virtual que o Windows reconheça e rotas compatíveis. O Brisa não inicia, autentica nem controla a X-VPN. A X-VPN pode impor um DNS próprio. O cliente não tenta contornar bloqueios impostos pela VPN.
+
+Os testes de laboratório usaram Linux, servidores locais e simulações das APIs do Windows. Ainda é preciso validar a sua combinação de Windows, X-VPN, protocolo e navegador. Não confie nela para atividade sensível antes de testar.
+
+1   PREPARE A VPN
+
+• Use o aplicativo da X-VPN para Windows. Ative o Kill Switch no nível do sistema, desative o túnel dividido e conecte a VPN primeiro. Confirme que o IP público corresponde à saída pretendida.
+• Mantenha o Edge dentro da X-VPN. Com Edge próprio ativo em Proteção, o DNS seguro do Edge pode ser diferente. A exceção de porta 443 para os IPs listados só vale na interface virtual. Para testar o DNS do Windows, use outro navegador configurado para seguir o sistema. Verifique também extensões, outros proxies e clientes DNS. Mantenha as proteções da VPN ligadas.
+• Se sua rede exige IPv6 público, evite este modo. Durante a sessão, o Brisa pede ao Windows que bloqueie destinos IPv6 em 2000::/3 para todo o computador. Isso pode interromper conexões. O app preserva a configuração do protocolo no adaptador.
+
+2   CONECTE O BRISA
+
+• Em Servidores, escolha o provedor que quiser, de preferência por HTTPS (DoH). TLS (DoT) também é aceito. Se usar um perfil, substitua SEU-ID. Para um DNS personalizado, use o nome correto do certificado e um ou dois IPs IPv4 do mesmo serviço.
+• Em Proteção, escolha “X-VPN / Túnel completo”.
+• Em Conexão, clique em Atualizar. Confira o nome do adaptador virtual da X-VPN. A indicação [virtual] é uma estimativa. Não escolha um adaptador de outra VPN. Se não houver um adaptador compatível, este modo não funcionará.
+• Clique em Conectar. Confira o resumo e o pedido do Windows. A aplicação de filtros começa depois da autorização. Antes disso o Brisa faz um teste direto com o DNS escolhido, usando a interface selecionada.
+• O app começa com as consultas suspensas. Ele solicita ao Windows um nome aleatório sob example.com e espera que seu próprio proxy devolva 192.0.2.42, um endereço de documentação, sem encaminhar o nome. Se o Windows desviar a consulta, o nome de teste poderá chegar a outro servidor.
+• Se aparecer Suspenso, confira a VPN. Quando a rota anterior voltar a ficar estável, o Brisa tentará validar o caminho automaticamente. Entre em Proteção e use Retestar rota. Se a interface mudou, desconecte o Brisa, reconecte a X-VPN, atualize e selecione o adaptador correto. Enquanto estiver suspenso, a navegação pode falhar. Se precisar encerrar a sessão, use Desconectar.
+
+3   VALIDE O CAMINHO E A SAÍDA
+
+• Em Proteção, escolha Verificar proteção. Confira se a consulta do Windows chegou ao Brisa. A verificação de DNSSEC consulta cloudflare.com e dnssec-failed.org no provedor selecionado. Cloudflare aqui é um domínio de teste, sem troca de resolvedor.
+• No navegador que usa o DNS do sistema, abra https://dnscheck.tools/ e repita em uma janela nova. Confira a rede do cliente e a lista de resolvedores. Uma rede da operadora brasileira como saída, quando a VPN deveria mostrar outra rede, exige investigação. Faça a comparação com o IP de saída indicado pela VPN.
+• Confira também o IP, IPv6, WebRTC e DNS. Esses sites externos recebem o IP e os dados pertinentes ao teste. Um IP local privado do WebRTC sozinho não demonstra exposição do IP público.
+  https://xvpn.io/pt/ip-address-checker
+  https://xvpn.io/pt/ipv6-leak-test
+  https://xvpn.io/pt/webrtc-leak-test
+  https://xvpn.io/pt/dns-leak-test
+
+• Vários IPs podem pertencer ao mesmo serviço. Compare as empresas, a infraestrutura usada pelo seu DNS e, se disponível, o painel do seu perfil. Empresas inesperadas podem indicar outro caminho ou encaminhamento pelo próprio provedor. Um site de VPN pode sinalizar um DNS de terceiro mesmo quando você o escolheu deliberadamente.
+• Em ambiente de teste, sem tráfego sensível, confira a reação a uma troca de servidor ou queda involuntária da VPN. Uma queda detectada deve suspender as consultas. Desligar a VPN deliberadamente pode ter outro comportamento, conforme a política do Kill Switch. Verifique de novo depois de reconectar e ao sair da suspensão do Windows.
+• Se o teste mostrar o IP público da sua operadora ou um provedor de DNS inesperado, interrompa o uso sensível. Confira o túnel, o DNS do navegador e os outros aplicativos. Caso a X-VPN force outro caminho ou não forneça uma interface compatível, não há confirmação de compatibilidade. Mantenha o Kill Switch ligado. Não troque para Compatibilidade esperando as mesmas restrições.
+
+4   ENTENDA OS LIMITES
+
+O Brisa confirma o tráfego dele e uma consulta do Windows. Verifica a rota para os IPs do DNS, compara a identidade do adaptador, vincula os sockets a essa interface e consulta a tabela de rotas para quatro destinos IPv4 de referência. Não envia dados para esses quatro destinos. O indicador [virtual] não autentica a marca ou o protocolo da VPN.
+
+Os filtros do Windows restringem tráfego externo nas portas 53 e 853 e acessos pela porta 443 a uma lista parcial de IPs públicos de DNS. O controle de IP em IPv4 para outros programas depende da X-VPN. Apps com DNS embutido em HTTPS, proxies, serviços privados, QUIC em outros IPs e políticas de sistema podem usar outros caminhos. O Brisa não inspeciona o conteúdo do HTTPS de terceiros.
+
+Os filtros são temporários. Ao sair, uma falha do auxiliar ou perda da sessão de filtragem pode liberá-los. A proteção não abrange a inicialização do computador, o tempo anterior à ativação ou o período após desconectar. Desconecte primeiro o Brisa para que ele restaure o adaptador ainda presente. Depois, se desejar, encerre a VPN.
+
+DNSSEC é uma verificação separada. O diagnóstico observa o sinal AD em um domínio assinado, a rejeição de uma assinatura inválida e a resposta com a verificação do resolvedor desabilitada apenas para a terceira consulta de teste. Não implementa validação local nem testa individualmente ML-DSA-44. Uma falha nesse algoritmo isoladamente não comprova vazamento de DNS.

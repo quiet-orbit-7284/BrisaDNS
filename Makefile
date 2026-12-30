@@ -1,0 +1,55 @@
+CC = gcc
+WIN_FLAGS = -m64 -mabi=ms -mno-red-zone -maccumulate-outgoing-args -ffreestanding -fshort-wchar -fno-builtin -fpie -Os -fno-ident -fno-asynchronous-unwind-tables -fstack-clash-protection -fstack-protector-strong -mstack-protector-guard=global -fno-strict-aliasing -Wall -Wextra -D_WIN32 -D_WIN64
+HEADERS = $(wildcard src/*.h)
+all: build/BrisaDNS.exe build/Instalar-BrisaDNS.exe
+build:
+	mkdir -p build
+build/app.o: src/brisa.c $(HEADERS) | build
+	$(CC) $(WIN_FLAGS) -c $< -o $@
+build/imports.o: build/app.o tools/pe.py src/manifest.xml src/dia.bin src/noite.bin src/glyphs.bin
+	python3 tools/pe.py
+	as --64 build/imports.s -o $@
+build/BrisaDNS.exe: build/app.o build/imports.o
+	ld -mi386pep --image-base 0x400000 --subsystem windows:6.02 --no-insert-timestamp --dynamicbase --nxcompat --high-entropy-va --stack 0x300000,0x10000 -e start -s -o $@ $^
+	python3 tools/validate.py $@
+build/setup.o: src/setup.c $(HEADERS) | build
+	$(CC) $(WIN_FLAGS) -Wno-unused-function -c $< -o $@
+build/setup-imports.o: build/setup.o build/BrisaDNS.exe tools/pe.py src/manifest.xml
+	python3 tools/pe.py --setup
+	as --64 build/setup-imports.s -o $@
+build/Instalar-BrisaDNS.exe: build/setup.o build/setup-imports.o
+	ld -mi386pep --image-base 0x400000 --subsystem windows:6.02 --no-insert-timestamp --dynamicbase --nxcompat --high-entropy-va --stack 0x300000,0x10000 -e start -s -o $@ $^
+	python3 tools/validate.py $@
+build/probe: tests/probe.c $(HEADERS) | build
+	$(CC) -Wall -Wextra -O2 tests/probe.c -o $@ -lssl -lcrypto
+ANALYTIC_FLAGS = -Wall -Wextra -Wno-unused-function -Wno-unused-variable -fshort-wchar -ffunction-sections -Wl,--gc-sections
+build/analytics: tests/analytics.c $(HEADERS) | build
+	$(CC) $(ANALYTIC_FLAGS) -O2 $< -o $@ -lssl -lcrypto
+build/game: tests/game.c $(HEADERS) | build
+	$(CC) $(ANALYTIC_FLAGS) -O2 $< -o $@ -lssl -lcrypto
+test: all build/probe build/analytics build/policy build/install build/game
+	build/game
+	build/install
+	build/policy
+	build/analytics
+	python3 tests/loop.py
+	python3 tests/mocks.py
+clean:
+	rm -rf build
+.PHONY: all test clean
+
+sanitize: | build
+	$(CC) -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/probe.c -o build/probe-sanitize -lssl -lcrypto
+	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 PROBE_BINARY=probe-sanitize python3 tests/loop.py
+	$(CC) $(ANALYTIC_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/analytics.c -o build/analytics-sanitize -lssl -lcrypto
+	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/analytics-sanitize
+	$(CC) $(ANALYTIC_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/policy.c -o build/policy-sanitize
+	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/policy-sanitize
+	$(CC) $(ANALYTIC_FLAGS) -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/game.c -o build/game-sanitize -lssl -lcrypto
+	ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/game-sanitize
+.PHONY: sanitize
+
+build/policy: tests/policy.c $(HEADERS) | build
+	$(CC) $(ANALYTIC_FLAGS) -O2 $< -o $@
+build/install: tests/install.c src/setup.c $(HEADERS) | build
+	$(CC) $(ANALYTIC_FLAGS) -O2 $< -o $@

@@ -1,0 +1,62 @@
+BRISA DNS 0.21.0 BETA    /    MARVEL RIVALS E X-VPN
+
+Se o jogo está excluído da VPN, o login apresenta o erro 2100 e o Windows só mostra Wi-Fi ou Ethernet, use o novo modo Jogos / X-VPN sem placa virtual. Os dois modos de jogo anteriores exigem uma interface virtual e uma placa de rede. O código 2100 por si só não identifica a causa.
+
+Como atualizar
+
+1. Feche o jogo e o inicializador. Se o Brisa estiver aguardando uma placa que não aparece, clique em Cancelar. Se estiver conectado, desconecte o Brisa antes de desligar a VPN. Saia pelo ícone do Brisa ao lado do relógio. Em caso de restauração pendente, mantenha o backup e veja a seção Recuperação abaixo.
+2. Extraia o ZIP em uma pasta local. Com o Brisa fechado, execute Autoteste.cmd para verificar o proxy local. Execute Instalar-BrisaDNS.exe e escolha Sim para atualizar. Os executáveis desta beta não têm assinatura digital. Suas preferências anteriores são mantidas.
+
+Como usar sem placa virtual
+
+1. Abra o aplicativo X-VPN para Windows. Na configuração de túnel dividido, confira se o executável do Marvel Rivals continua em Bypass VPN. Se houver um inicializador próprio responsável pelo login, confira se ele usa a mesma saída do jogo. Não é preciso excluir a Steam inteira ou serviços do Windows. Mantenha BrisaDNS.exe e msedge.exe na VPN. Se alterar a lista, reconecte a X-VPN. Confira o Kill Switch para os aplicativos protegidos na sua versão.
+2. Abra o Brisa. Se a tentativa automática estiver procurando a placa antiga, clique em Cancelar em Conexão. Se já estiver conectado, clique em Desconectar para liberar a seleção do modo.
+3. Em Proteção, selecione Jogos / X-VPN sem placa virtual. Em Conexão, escolha o Wi-Fi ou Ethernet que dá acesso à internet. Se houver uma só rede compatível, ela já aparecerá selecionada. A seta circular atualiza a lista. Não selecione uma placa virtual aleatória. Para o DNS, use o serviço desejado por HTTPS ou TLS com os IPs IPv4 do próprio provedor.
+4. Clique em Conectar. Confira o adaptador e a mensagem de privacidade. Se concordar, confirme e autorize a mudança de DNS no Windows. O Brisa testa se uma consulta padrão do Windows e outra específica dessa placa chegam ao proxy local. Os nomes sintéticos ficam sob example.com. O DNS da placa selecionada é restaurado ao desconectar.
+5. Em Proteção, use Preparar jogo. O botão limpa o cache do Brisa, solicita a limpeza do cache DNS do Windows, verifica o caminho das consultas e consulta o site público www.marvelrivals.com pelo DNS selecionado. Um resultado positivo não testa a autenticação nem o tráfego de partida. Reabra o inicializador e o jogo.
+6. Se voltar o erro, feche ambos. Em Atividade, ative Registrar consultas se desejar um diagnóstico local. Em Proteção, ative Preferir IPv4 e tente novamente com a mesma rede, VPN e DNS. A opção é temporária e o botão passa a indicar IPv4 ativo · Desligar.
+7. Em até dois minutos da tentativa, abra Proteção → Diagnóstico de jogos. Veja abaixo como interpretar os dados. Se preferir, use Parar registro em Atividade para apagar a lista local. Ao terminar, desconecte o Brisa antes da VPN.
+
+O que o modo de uma placa protege
+
+• O Brisa aplica filtros temporários de saída para DNS comum, portas 53 e 853 e uma lista limitada de endereços DoH conhecidos. O IPv6 público em 2000::/3 fica restrito no computador. As consultas do Brisa usam o DNS escolhido e os bloqueios locais continuam ativos. Ele não escolhe outro serviço como reserva. A exceção Edge próprio, quando ativa, continua separada e sujeita à rede selecionada.
+• O Brisa verifica a placa, o DNS configurado nela e a rota local até o provedor. Suspende o encaminhamento se detectar uma mudança incompatível e repete o teste quando a rede volta a ficar estável. A seleção da rota por aplicativo continua a cargo da X-VPN. Nenhum driver é instalado.
+• Sem uma interface virtual separada, o Brisa não consegue comprovar que o tráfego do provedor passa pelo túnel. A queda da X-VPN pode deixar a mesma rota local ativa. Se a VPN não proteger o Brisa, o provedor de DNS poderá ver seu IP da operadora. Isso também pode acontecer se o Brisa se conectar antes da VPN ao entrar no Windows. A exclusão do jogo permite que ele veja seu IP da operadora.
+• Se você precisar de verificação de túnel antes de qualquer consulta, use uma configuração compatível com placa virtual e um dos modos que a exigem. Não há garantia de ausência de vazamentos em todo o PC. Outros aplicativos podem usar DNS próprio, uma VPN pode impor suas próprias políticas e os filtros não identificam todos os servidores HTTPS.
+
+Preferir IPv4
+
+Disponível depois de conectar nos modos Jogos / X-VPN com e sem placa virtual. A opção atua em todos os clientes do proxy do Brisa durante a conexão. Ela desliga ao trocar de DNS ou desconectar. Não desativa a pilha IPv6 do Windows e não muda os filtros, a lista de exclusões ou a configuração da VPN.
+
+Em consultas comuns, se os endereços IPv6 retornados estiverem todos na faixa restrita, o Brisa verifica a existência de IPv4 público para o mesmo nome no próprio serviço. Isso pode acrescentar consultas e tempo de resposta. Quando a confirmação é elegível, devolve a pergunta AAAA sem endereços, mantendo o nome válido. Um cliente que também consulta IPv4 poderá usar o registro A. A indicação Pref. IPv4 em Atividade não entra nos rankings de bloqueio. O recurso preserva respostas reconhecidas como bloqueadas, solicitações com sinalização DNSSEC, respostas mistas e nomes sem alternativa IPv4 pública identificada. Clientes que ignoram o DNS do sistema podem não perceber mudança.
+
+Se o erro continuar
+
+• O diagnóstico usa apenas o histórico local autorizado dos últimos dois minutos. O grupo destacado reúne domínios de Marvel Rivals, NetEase, Steam e Epic por sufixo. Pode incluir outros aplicativos e deixar de fora serviços terceirizados. Uma ocorrência no grupo tem prioridade sobre uma falha genérica. Nenhum domínio é liberado automaticamente. Se não houver dados do grupo, o app mostra uma ocorrência geral quando disponível.
+• Compare o horário e o nome com o registro do provedor. NXDOMAIN isolado não comprova bloqueio. Se houver bloqueio, confira primeiro a regra específica. Um servidor sem resposta, uma consulta suspensa e uma regra de bloqueio são situações distintas.
+• Se houver proxy manual ou script, confira a configuração do Windows. Uma VPN pode depender desse proxy. O Brisa não o desativa. A descoberta automática por si só não comprova uso de proxy.
+• Para problemas de entrada, o suporte do jogo orienta localizar CapturePro.exe na pasta de instalação do Marvel Rivals e usar Network Adaptability Test. Use a cópia instalada com o jogo. Revise os resultados antes de compartilhar. Não envie IDs privados de DNS nem logs completos.
+• O Brisa não modifica o executável do jogo, o anticheat, o firewall permanente nem as regras do provedor. Falhas de autenticação, problemas de UDP, restrições da VPN e indisponibilidade de servidores podem exigir outras medidas.
+
+Quando há uma interface virtual compatível
+
+• Jogos / X-VPN com túnel dividido usa duas interfaces, exige rota ao DNS pela VPN e mantém os filtros de DNS e IPv6 público. Em Conexão, selecione a placa virtual à esquerda e o Wi-Fi ou Ethernet à direita. O teste verifica o caminho padrão e as duas placas.
+• Jogos / Compatibilidade também usa as duas interfaces e exige rota ao DNS pela VPN. Não instala filtros globais. IPv6 e DNS próprio de outros aplicativos ficam livres.
+• Se a intenção for incluir também o jogo na VPN, consulte X-VPN.txt sobre túnel completo.
+
+Recuperação e próxima inicialização
+
+Se Iniciar com o Windows estiver ativo em Opções, uma conexão manual bem-sucedida salva o novo modo, o provedor e a identidade da placa. O login não troca um perfil de duas placas pelo modo de uma placa por conta própria. Ao usar uma placa, a inicialização aguarda a rede salva e a rota local ao DNS. Configure a X-VPN para iniciar junto com o Windows e considere o limite de privacidade acima.
+
+Um backup anterior de duas placas não é convertido em backup de uma placa. Se houver restauração pendente, reconecte as interfaces originais, se disponíveis, e use Restaurar DNS. Não apague o backup. Se a interface virtual antiga não existir mais, consulte a seção Recuperação em LEIA-ME.txt. O instalador mantém backups pendentes.
+
+Os testes usaram Linux, servidores locais e simulações de chamadas do Windows. O erro 2100 não foi reproduzido numa partida real com a X-VPN.
+
+Referências
+https://www.marvelrivals.com/guide/20250106/41348_1204589.html
+https://www.marvelrivals.com/guide/20250616/41348_1240761.html
+https://xvpn.io/help-center/what-is-split-tunneling-and-how-to-divide-my-traffic
+https://xvpn.io/features/kill-switch
+https://learn.microsoft.com/en-us/windows/win32/api/windns/ns-windns-dns_query_request
+https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getbestinterfaceex
+https://www.rfc-editor.org/rfc/rfc4074

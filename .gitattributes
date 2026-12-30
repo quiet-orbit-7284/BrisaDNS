@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd -text
+*.bin binary
+*.png binary
+*.zip binary
+*.exe binary

@@ -1,0 +1,19 @@
+# Arquivos de compilação e prévias locais
+/build/
+*.o
+*.exe
+*.obj
+*.pdb
+__pycache__/
+*.pyc
+
+# Configurações pessoais e material de teste local
+*.brisa
+*.pem
+*.key
+*.pfx
+.env
+.env.*
+*.dmp
+Thumbs.db
+.DS_Store

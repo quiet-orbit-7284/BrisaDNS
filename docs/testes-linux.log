@@ -1,0 +1,315 @@
+mkdir -p build
+gcc -m64 -mabi=ms -mno-red-zone -maccumulate-outgoing-args -ffreestanding -fshort-wchar -fno-builtin -fpie -Os -fno-ident -fno-asynchronous-unwind-tables -fstack-clash-protection -fstack-protector-strong -mstack-protector-guard=global -fno-strict-aliasing -Wall -Wextra -D_WIN32 -D_WIN64 -c src/brisa.c -o build/app.o
+gcc -m64 -mabi=ms -mno-red-zone -maccumulate-outgoing-args -ffreestanding -fshort-wchar -fno-builtin -fpie -Os -fno-ident -fno-asynchronous-unwind-tables -fstack-clash-protection -fstack-protector-strong -mstack-protector-guard=global -fno-strict-aliasing -Wall -Wextra -D_WIN32 -D_WIN64 -Wno-unused-function -c src/setup.c -o build/setup.o
+gcc -Wall -Wextra -O2 tests/probe.c -o build/probe -lssl -lcrypto
+gcc -Wall -Wextra -Wno-unused-function -Wno-unused-variable -fshort-wchar -ffunction-sections -Wl,--gc-sections -O2 tests/analytics.c -o build/analytics -lssl -lcrypto
+gcc -Wall -Wextra -Wno-unused-function -Wno-unused-variable -fshort-wchar -ffunction-sections -Wl,--gc-sections -O2 tests/policy.c -o build/policy
+gcc -Wall -Wextra -Wno-unused-function -Wno-unused-variable -fshort-wchar -ffunction-sections -Wl,--gc-sections -O2 tests/install.c -o build/install
+gcc -Wall -Wextra -Wno-unused-function -Wno-unused-variable -fshort-wchar -ffunction-sections -Wl,--gc-sections -O2 tests/game.c -o build/game -lssl -lcrypto
+python3 tools/pe.py
+SECUR32 AcquireCredentialsHandleA, DecryptMessage, DeleteSecurityContext, EncryptMessage, FreeContextBuffer, FreeCredentialsHandle, InitializeSecurityContextA, QueryContextAttributesA
+KERNEL32 AcquireSRWLockExclusive, AcquireSRWLockShared, CloseHandle, CreateEventW, CreateFileW, CreateMutexW, CreateThread, ExitProcess, FindResourceW, FlushFileBuffers, GetCommandLineW, GetComputerNameExW, GetCurrentProcess, GetCurrentProcessId, GetExitCodeProcess, GetFileAttributesW, GetFileSizeEx, GetLastError, GetLocalTime, GetModuleFileNameW, GetModuleHandleW, GetProcessHeap, GetTickCount64, GlobalFree, HeapAlloc, HeapFree, LoadResource, LocalFree, LockResource, MultiByteToWideChar, OpenEventW, OpenProcess, ReadFile, ReleaseSRWLockExclusive, ReleaseSRWLockShared, SetDefaultDllDirectories, SetEvent, SetPriorityClass, SizeofResource, Sleep, TryAcquireSRWLockExclusive, WaitForMultipleObjects, WaitForSingleObject, WideCharToMultiByte, WriteFile
+USER32 AdjustWindowRectEx, AppendMenuW, BeginPaint, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu, DestroyWindow, DispatchMessageW, DrawFocusRect, DrawTextW, EnableWindow, EndPaint, FillRect, FindWindowW, GetClientRect, GetCursorPos, GetDC, GetFocus, GetMessageW, GetMonitorInfoW, GetSystemMetrics, GetWindowRect, GetWindowTextW, InvalidateRect, IsDialogMessageW, IsWindowEnabled, IsWindowVisible, LoadCursorW, LoadIconW, MessageBoxW, MonitorFromWindow, MoveWindow, PostMessageW, PostQuitMessage, RegisterClassW, RegisterWindowMessageW, ReleaseDC, SendMessageW, SetCursor, SetFocus, SetForegroundWindow, SetProcessDPIAware, SetTimer, SetWindowLongW, SetWindowPos, SetWindowTextW, ShowWindow, TrackMouseEvent, TrackPopupMenu, TranslateMessage, UpdateWindow, wsprintfW
+BCRYPT BCryptGenRandom
+GDI32 BitBlt, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontW, CreatePen, CreateSolidBrush, DeleteDC, DeleteObject, Ellipse, GetDeviceCaps, RoundRect, SelectObject, SetBkColor, SetBkMode, SetBrushOrgEx, SetStretchBltMode, SetTextColor, SetViewportOrgEx, StretchDIBits
+OLE32 CoCreateInstance, CoInitializeEx, CoUninitialize
+SHELL32 CommandLineToArgvW, SHGetFolderPathW, ShellExecuteExW, Shell_NotifyIconW
+IPHLPAPI ConvertInterfaceIndexToLuid, ConvertInterfaceLuidToGuid, GetAdaptersAddresses, GetBestInterfaceEx, SetInterfaceDnsSettings
+ADVAPI32 ConvertSidToStringSidW, GetTokenInformation, OpenProcessToken, RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegFlushKey, RegGetValueW, RegSetValueExW
+CRYPT32 CryptProtectData, CryptUnprotectData
+COMCTL32 DefSubclassProc, InitCommonControlsEx, RemoveWindowSubclass, SetWindowSubclass
+DNSAPI DnsFlushResolverCache, DnsFree, DnsQueryEx, DnsQuery_W
+DWMAPI DwmSetWindowAttribute
+FWPUCLNT FwpmEngineClose0, FwpmEngineOpen0, FwpmFilterAdd0, FwpmFilterGetById0, FwpmFreeMemory0, FwpmGetAppIdFromFileName0, FwpmSubLayerAdd0, FwpmTransactionAbort0, FwpmTransactionBegin0, FwpmTransactionCommit0
+COMDLG32 GetOpenFileNameW, GetSaveFileNameW
+OLEAUT32 SysAllocString, SysFreeString
+WS2_32 WSAGetLastError, WSAStartup, accept, bind, closesocket, connect, inet_pton, ioctlsocket, listen, recv, recvfrom, select, send, sendto, setsockopt, socket
+WINHTTP WinHttpCloseHandle, WinHttpConnect, WinHttpGetDefaultProxyConfiguration, WinHttpGetIEProxyConfigForCurrentUser, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption, WinHttpSetTimeouts
+as --64 build/imports.s -o build/imports.o
+ld -mi386pep --image-base 0x400000 --subsystem windows:6.02 --no-insert-timestamp --dynamicbase --nxcompat --high-entropy-va --stack 0x300000,0x10000 -e start -s -o build/BrisaDNS.exe build/app.o build/imports.o
+python3 tools/validate.py build/BrisaDNS.exe
+PE32+ checked: 4780544 bytes, 200 imports, 18 libraries, 11 sections
+python3 tools/pe.py --setup
+BCRYPT BCryptGenRandom
+KERNEL32 CloseHandle, CreateDirectoryW, CreateFileW, CreateMutexW, DeleteFileW, ExitProcess, FindResourceW, FlushFileBuffers, GetCurrentProcessId, GetFileAttributesW, GetLastError, GetModuleHandleW, LoadResource, LockResource, MoveFileExW, RemoveDirectoryW, SetDefaultDllDirectories, SizeofResource, WriteFile
+OLE32 CoCreateInstance, CoInitializeEx, CoUninitialize
+USER32 MessageBoxW, SetProcessDPIAware, wsprintfW
+ADVAPI32 RegGetValueW
+SHELL32 SHGetFolderPathW
+as --64 build/setup-imports.s -o build/setup-imports.o
+ld -mi386pep --image-base 0x400000 --subsystem windows:6.02 --no-insert-timestamp --dynamicbase --nxcompat --high-entropy-va --stack 0x300000,0x10000 -e start -s -o build/Instalar-BrisaDNS.exe build/setup.o build/setup-imports.o
+python3 tools/validate.py build/Instalar-BrisaDNS.exe
+PE32+ checked: 4824576 bytes, 28 imports, 6 libraries, 9 sections
+build/game
+Game IPv4 passed: UDP, TCP, two guarded game modes, DNSSEC, aliases, EDNS, filters, VPN loss and raw cache
+build/install
+Setup passed: 15 simulated cases including pending upgrade, locked helper, guarded removal, upgrade, cancel, busy, pending recovery, short write, removal and folder checks
+build/policy
+Edge passed: exact AppId + address + protocol + 443, tunnel requirement, IPv6 deny, missing path and rollback
+Policy passed: dynamic WFP transactions, rollback, deny scope, loss, 40 exclusive and 33 tunnel filters (simulated)
+Route recovery passed: two stable checks, loss, cooldown and blocked off-tunnel IP
+Policy passed: interface pin in network byte order, wrong route, wrong LUID and absent VPN (simulated)
+Policy passed: profile round trip and refusal of malformed, oversized and incompatible profiles
+Policy passed: proxy status read only, 120-second local diagnostics, recording disabled
+Single LAN passed: saved identity, missing LAN, stale pair, truncated or local profile rejected
+Policy passed: split login requires the saved pair, rejects duplicates and truncation, loads legacy records
+Policy passed: 24 profiles, distinct IDs, malformed list, duplicate rejection and VPN switch checks
+Policy passed: NextDNS ID and device path, bootstrap pair, invalid input and URL rejection
+Policy passed: tray status, validation, VPN interruption, recovery, mute and no duplicate notifications
+Policy passed: isolated device labels, UTF-8 round trip, forbidden controls and URL path boundary
+Policy passed: Windows path validation rejects missing query and unrelated answer (simulated)
+build/analytics
+Catalog checked: 71 companies/services, 322 mappings
+Providers passed: Control D, NextDNS CNAME, generic null IP, EDE, manual and negative controls
+Analytics suite passed.
+python3 tests/loop.py
+offline: OK
+OK plain UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK retry UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK deny UDP IPv4 denied.example 3 0 1  block=1
+OK wrong UDP IPv4 example.org -1 0 1  block=0
+OK tls UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK https UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK chunked UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK badcert UDP IPv4 example.org -1 0 1  block=0
+OK badmime UDP IPv4 example.org -1 0 1  block=0
+OK fallback UDP IPv4 example.org 0 1 1 192.0.2.17 block=0
+OK large UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK profile UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK device UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK null4 UDP IPv4 example.org 0 0 1 0.0.0.0 block=3
+OK null6 TCP IPv6 example.org 0 0 28 0000:0000:0000:0000:0000:0000:0000:0000 block=3
+OK ede UDP IPv4 example.org 3 0 1  block=2
+OK nxdomain UDP IPv4 example.org 3 0 1  block=0
+OK refused UDP IPv4 example.org 5 0 1  block=0
+OK cdnull UDP IPv4 example.org 0 0 1 0.0.0.0 block=3
+OK cdnx UDP IPv4 example.org 3 0 1  block=3
+OK cdrefused UDP IPv4 example.org 5 0 1  block=3
+OK ndpage TCP IPv4 example.org 0 0 1 192.0.2.94 block=2
+OK ndnull UDP IPv6 example.org 0 0 28 0000:0000:0000:0000:0000:0000:0000:0000 block=3
+OK ndnx UDP IPv4 example.org 3 0 1  block=0
+OK adnull UDP IPv4 example.org 0 0 1 0.0.0.0 block=3
+OK https TCP IPv6 example.org 0 0 28 2001:0db8:0000:0000:0000:0000:0000:0005 block=0
+OK tls UDP IPv6 example.org 0 0 28 2001:0db8:0000:0000:0000:0000:0000:0005 block=0
+OK large TCP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK DoH loopback warm requests=100 hits=99 elapsed_ms=4 upstream=1
+OK DoH loopback nostore requests=3 hits=0 elapsed_ms=6 upstream=3
+python3 tests/mocks.py
+Rankings, formato de nome no NextDNS, ?cones e proxy local em 127.0.0.1:5354 aprovados (UDP e TCP). Nenhum adaptador alterado.
+OK Windows ABI simulation 0 (exit 0)
+OK Windows ABI simulation 1 (exit 0)
+OK Windows ABI simulation 2 (exit 17)
+OK Windows ABI simulation 3 (exit 0)
+OK Windows ABI simulation 4 (exit 16)
+OK Windows ABI simulation 5 (exit 12)
+OK Windows ABI simulation 6 (exit 0)
+OK Windows ABI simulation 7 (exit 15)
+OK Windows ABI simulation 8 (exit 0)
+Navigation passed: eight sections, global theme and full screen, network and quick links
+OK Windows ABI simulation 9 (exit 0)
+Repair passed: missing, disabled, modified, moved, unreadable and fallback registration
+Login task passed: create, legacy upgrade, denied registration, rollback, denied and repeated removal
+OK Windows ABI simulation 10 (exit 0)
+OK Windows ABI simulation 11 (exit 0)
+OK Windows ABI simulation 12 (exit 0)
+Fast login passed: first probe started before message loop, one adapter read, high then normal priority
+Live switch passed: old TCP session, failed candidate, busy timeout, new answer, cache reset and login
+Tray passed: hidden login, proxy online, Explorer restart, open, minimize, disconnect, no duplicates
+OK Windows ABI simulation 13 (exit 0)
+Busy port passed: bind initially failed, retry connected the local proxy
+OK Windows ABI simulation 40 (exit 0)
+Consent cancel passed: no retry or automatic change
+OK Windows ABI simulation 44 (exit 0)
+Consent granted passed: saved adapter, ready event, disconnect
+OK Windows ABI simulation 45 (exit 0)
+Game preflight passed: active UDP loopback, Windows canary, site test and missing path
+Plain launch passed: previous compatibility profile reconnected without --login, one consent, no profile rewrite
+Consent granted passed: saved adapter, ready event, disconnect
+OK Windows ABI simulation 46 (exit 0)
+Interrupted login passed: saved profile, loopback, one consent and shutdown
+OK Windows ABI simulation 70 (exit 0)
+Recovery held: no automatic overwrite or repeated consent
+OK Windows ABI simulation 71 (exit 0)
+Interrupted login passed: saved profile, loopback, one consent and shutdown
+OK Windows ABI simulation 74 (exit 0)
+Interrupted login passed: saved profile, loopback, one consent and shutdown
+OK Windows ABI simulation 78 (exit 0)
+Recovery held: no automatic overwrite or repeated consent
+OK Windows ABI simulation 79 (exit 0)
+OK Windows ABI simulation 14 (exit 0)
+OK Windows ABI simulation 15 (exit 18)
+OK Windows ABI simulation 16 (exit 19)
+OK Windows ABI simulation 17 (exit 13)
+OK Windows ABI simulation 18 (exit 0)
+OK Windows ABI simulation 19 (exit 0)
+OK Windows ABI simulation 20 (exit 17)
+OK Windows ABI simulation 21 (exit 0)
+OK Windows ABI simulation 22 (exit 13)
+OK Windows ABI simulation 23 (exit 13)
+OK Windows ABI simulation 24 (exit 0)
+OK Windows ABI simulation 25 (exit 12)
+OK Windows ABI simulation 26 (exit 19)
+OK Windows ABI simulation 27 (exit 0)
+OK Windows ABI simulation 28 (exit 0)
+OK Windows ABI simulation 29 (exit 0)
+NextDNS passed: dedicated button, two IDs, DoH URL, bootstrap, bad hostname, quick selection and server editor
+OK Windows ABI simulation 30 (exit 0)
+OK Windows ABI simulation 31 (exit 0)
+Device profile passed: opt-in, label, Unicode, quick switch, other provider and removal
+OK Windows ABI simulation 32 (exit 0)
+Device login passed: persisted profile and no fresh hostname read
+OK Windows ABI simulation 33 (exit 0)
+Device editor passed: paste, read failure, removal and cross-profile isolation
+OK Windows ABI simulation 34 (exit 0)
+Delayed VPN passed: missing adapter, wrong route, correct route, one probe requested
+OK Windows ABI simulation 35 (exit 0)
+Login passed: saved connection, cancel and duplicate login
+OK Windows ABI simulation 36 (exit 0)
+Login passed: saved connection, cancel and duplicate login
+OK Windows ABI simulation 37 (exit 0)
+OK Windows ABI simulation 38 (exit 0)
+Login passed: saved connection, cancel and duplicate login
+OK Windows ABI simulation 39 (exit 0)
+DPAPI passed: no alternate profile, no adapter change and no saved data overwritten
+OK Windows ABI simulation 41 (exit 0)
+DPAPI passed: no alternate profile, no adapter change and no saved data overwritten
+OK Windows ABI simulation 42 (exit 0)
+Mode mismatch passed: no downgrade to the current protection mode
+OK Windows ABI simulation 43 (exit 0)
+Game pair passed: two adapters without WFP, restore, external change, rollback and rejection
+OK Windows ABI simulation 47 (exit 0)
+Game pair passed: two adapters without WFP, restore, external change, rollback and rejection
+OK Windows ABI simulation 48 (exit 0)
+Game pair passed: two adapters without WFP, restore, external change, rollback and rejection
+OK Windows ABI simulation 49 (exit 17)
+Game pair passed: two adapters without WFP, restore, external change, rollback and rejection
+OK Windows ABI simulation 50 (exit 13)
+Paired login passed: X-VPN recreated, pinned alternate route, saved LAN and NextDNS
+OK Windows ABI simulation 51 (exit 0)
+Missing LAN passed: no substitute adapter selected
+OK Windows ABI simulation 52 (exit 0)
+Opening preference passed: plain Run command, cancel and disabled registration
+OK Windows ABI simulation 53 (exit 0)
+Opening preference passed: plain Run command, cancel and disabled registration
+OK Windows ABI simulation 54 (exit 0)
+Opening preference passed: plain Run command, cancel and disabled registration
+OK Windows ABI simulation 55 (exit 0)
+Missing mode passed: saved compatibility restored without guessing the adapter
+OK Windows ABI simulation 56 (exit 0)
+Resume helper passed: previous snapshot reused until disconnect
+OK Windows ABI simulation 57 (exit 0)
+Resume helper passed: previous snapshot reused until disconnect
+OK Windows ABI simulation 58 (exit 0)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 59 (exit 20)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 60 (exit 20)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 61 (exit 20)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 62 (exit 20)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 63 (exit 11)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 64 (exit 12)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 65 (exit 20)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 66 (exit 20)
+Resume helper passed: previous snapshot reused until disconnect
+OK Windows ABI simulation 67 (exit 0)
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 68 (exit 20)
+Resume helper passed: previous snapshot reused until disconnect
+OK Windows ABI simulation 69 (exit 0)
+Recovery held: no automatic overwrite or repeated consent
+OK Windows ABI simulation 72 (exit 0)
+Recovery held: no automatic overwrite or repeated consent
+OK Windows ABI simulation 73 (exit 0)
+Recovery held: no automatic overwrite or repeated consent
+OK Windows ABI simulation 75 (exit 0)
+Recovery held: no automatic overwrite or repeated consent
+OK Windows ABI simulation 76 (exit 0)
+Recovery held: no automatic overwrite or repeated consent
+OK Windows ABI simulation 77 (exit 0)
+Protected resume passed: filter install, Edge exception and fail-closed checks
+Resume helper passed: previous snapshot reused until disconnect
+OK Windows ABI simulation 80 (exit 0)
+Protected resume passed: filter install, Edge exception and fail-closed checks
+Resume helper passed: previous snapshot reused until disconnect
+OK Windows ABI simulation 81 (exit 0)
+Protected resume passed: filter install, Edge exception and fail-closed checks
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 82 (exit 18)
+Protected resume passed: filter install, Edge exception and fail-closed checks
+Resume refused: no DNS writes, journal preserved
+OK Windows ABI simulation 83 (exit 20)
+Single helper passed: one interface with filters, optional Edge, guarded rejection and restoration
+OK Windows ABI simulation 84 (exit 0)
+Single helper passed: one interface with filters, optional Edge, guarded rejection and restoration
+OK Windows ABI simulation 85 (exit 0)
+Single helper passed: one interface with filters, optional Edge, guarded rejection and restoration
+OK Windows ABI simulation 86 (exit 13)
+Single helper passed: one interface with filters, optional Edge, guarded rejection and restoration
+OK Windows ABI simulation 87 (exit 18)
+Single startup passed: saved physical adapter waits for route, previous pair never downgraded
+OK Windows ABI simulation 88 (exit 0)
+Single startup passed: saved physical adapter waits for route, previous pair never downgraded
+OK Windows ABI simulation 89 (exit 0)
+gcc -Wall -Wextra -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/probe.c -o build/probe-sanitize -lssl -lcrypto
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 PROBE_BINARY=probe-sanitize python3 tests/loop.py
+offline: OK
+OK plain UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK retry UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK deny UDP IPv4 denied.example 3 0 1  block=1
+OK wrong UDP IPv4 example.org -1 0 1  block=0
+OK tls UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK https UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK chunked UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK badcert UDP IPv4 example.org -1 0 1  block=0
+OK badmime UDP IPv4 example.org -1 0 1  block=0
+OK fallback UDP IPv4 example.org 0 1 1 192.0.2.17 block=0
+OK large UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK profile UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK device UDP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK null4 UDP IPv4 example.org 0 0 1 0.0.0.0 block=3
+OK null6 TCP IPv6 example.org 0 0 28 0000:0000:0000:0000:0000:0000:0000:0000 block=3
+OK ede UDP IPv4 example.org 3 0 1  block=2
+OK nxdomain UDP IPv4 example.org 3 0 1  block=0
+OK refused UDP IPv4 example.org 5 0 1  block=0
+OK cdnull UDP IPv4 example.org 0 0 1 0.0.0.0 block=3
+OK cdnx UDP IPv4 example.org 3 0 1  block=3
+OK cdrefused UDP IPv4 example.org 5 0 1  block=3
+OK ndpage TCP IPv4 example.org 0 0 1 192.0.2.94 block=2
+OK ndnull UDP IPv6 example.org 0 0 28 0000:0000:0000:0000:0000:0000:0000:0000 block=3
+OK ndnx UDP IPv4 example.org 3 0 1  block=0
+OK adnull UDP IPv4 example.org 0 0 1 0.0.0.0 block=3
+OK https TCP IPv6 example.org 0 0 28 2001:0db8:0000:0000:0000:0000:0000:0005 block=0
+OK tls UDP IPv6 example.org 0 0 28 2001:0db8:0000:0000:0000:0000:0000:0005 block=0
+OK large TCP IPv4 example.org 0 0 1 192.0.2.17 block=0
+OK DoH loopback warm requests=100 hits=99 elapsed_ms=8 upstream=1
+OK DoH loopback nostore requests=3 hits=0 elapsed_ms=10 upstream=3
+gcc -Wall -Wextra -Wno-unused-function -Wno-unused-variable -fshort-wchar -ffunction-sections -Wl,--gc-sections -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/analytics.c -o build/analytics-sanitize -lssl -lcrypto
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/analytics-sanitize
+Catalog checked: 71 companies/services, 322 mappings
+Providers passed: Control D, NextDNS CNAME, generic null IP, EDE, manual and negative controls
+Analytics suite passed.
+gcc -Wall -Wextra -Wno-unused-function -Wno-unused-variable -fshort-wchar -ffunction-sections -Wl,--gc-sections -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/policy.c -o build/policy-sanitize
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/policy-sanitize
+Edge passed: exact AppId + address + protocol + 443, tunnel requirement, IPv6 deny, missing path and rollback
+Policy passed: dynamic WFP transactions, rollback, deny scope, loss, 40 exclusive and 33 tunnel filters (simulated)
+Route recovery passed: two stable checks, loss, cooldown and blocked off-tunnel IP
+Policy passed: interface pin in network byte order, wrong route, wrong LUID and absent VPN (simulated)
+Policy passed: profile round trip and refusal of malformed, oversized and incompatible profiles
+Policy passed: proxy status read only, 120-second local diagnostics, recording disabled
+Single LAN passed: saved identity, missing LAN, stale pair, truncated or local profile rejected
+Policy passed: split login requires the saved pair, rejects duplicates and truncation, loads legacy records
+Policy passed: 24 profiles, distinct IDs, malformed list, duplicate rejection and VPN switch checks
+Policy passed: NextDNS ID and device path, bootstrap pair, invalid input and URL rejection
+Policy passed: tray status, validation, VPN interruption, recovery, mute and no duplicate notifications
+Policy passed: isolated device labels, UTF-8 round trip, forbidden controls and URL path boundary
+Policy passed: Windows path validation rejects missing query and unrelated answer (simulated)
+gcc -Wall -Wextra -Wno-unused-function -Wno-unused-variable -fshort-wchar -ffunction-sections -Wl,--gc-sections -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie tests/game.c -o build/game-sanitize -lssl -lcrypto
+ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 build/game-sanitize
+Game IPv4 passed: UDP, TCP, two guarded game modes, DNSSEC, aliases, EDNS, filters, VPN loss and raw cache
+Layout reviewed: 8 pages, two themes, 0 overflow warnings.
