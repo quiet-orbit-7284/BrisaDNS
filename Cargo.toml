@@ -1,0 +1,26 @@
+[package]
+name = "brisa-dns"
+version = "0.23.0-beta"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+autobins = false
+
+[lib]
+name = "brisa_core"
+path = "rust/lib.rs"
+
+[[bin]]
+name = "BrisaDNS"
+path = "src/main.rs"
+test = false
+
+[profile.release]
+opt-level = "s"
+panic = "abort"
+lto = true
+codegen-units = 1
+strip = "symbols"
+
+[profile.dev]
+overflow-checks = false

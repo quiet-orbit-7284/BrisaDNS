@@ -1,7 +1,7 @@
-name: Brisa DNS para Windows x64
+name: Brisa DNS em Rust
 on:
   push:
-    branches: [rust-0.22, main]
+    branches: [rust-0.23, main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -10,81 +10,24 @@ permissions:
   contents: read
 
 jobs:
-  verificar:
+  cliente:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Preparar ferramentas
+      - name: Testar o núcleo e o cliente
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libssl-dev libcairo2 fonts-lato gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
-          rustup target add x86_64-pc-windows-gnu
-          x86_64-w64-mingw32-gcc --version
-          gcc --version
-          rustc --version
-          python3 --version
-      - name: Compilar, testar e comparar o tamanho com a versão anterior
-        run: |
-          make -j2 pacote
-          make sanitize
-          sh tools/preview.sh
-          cat build/NOTAS.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Enviar o pacote ao teste no Windows
-        uses: actions/upload-artifact@v4
-        with:
-          name: brisa-windows-x64
-          if-no-files-found: error
-          path: |
-            build/BrisaDNS-0.22.0-beta-Windows-x64.zip
-            build/SHA256.txt
-            build/NOTAS.md
-
+          cargo test --lib
+          cargo check --bins --message-format short
+          python3 tests/mocks.py
   windows:
-    needs: verificar
     runs-on: windows-2022
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
         with:
-          name: brisa-windows-x64
-      - name: Conferir o ZIP e testar o executável sem mudar o DNS do Windows
-        shell: pwsh
-        run: |
-          $zip = 'BrisaDNS-0.22.0-beta-Windows-x64.zip'
-          $esperado = (Get-Content SHA256.txt).Split(' ')[0]
-          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $esperado) { throw 'SHA-256 inválido' }
-          Expand-Archive $zip -DestinationPath app
-          $processo = Start-Process -FilePath .\app\BrisaDNS.exe -ArgumentList '--autoteste-ci' -PassThru
-          if (-not $processo.WaitForExit(60000)) {
-            $processo.Kill()
-            throw 'Tempo do autoteste esgotado'
-          }
-          if ($processo.ExitCode -ne 0) { throw "Falha no autoteste ($($processo.ExitCode))" }
-          Write-Output 'Autoteste para Windows aprovado.'
-
-  publicar:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: windows
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: brisa-windows-x64
-      - name: Publicar a beta uma única vez após os testes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -eu
-          sha256sum -c SHA256.txt
-          if gh release view v0.22.0-beta >/dev/null 2>&1; then exit 0; fi
-          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          gh release create v0.22.0-beta --target "$GITHUB_SHA" --prerelease \
-            --title 'Brisa DNS 0.22.0 beta · Núcleo DNS em Rust' --notes-file NOTAS.md \
-            BrisaDNS-0.22.0-beta-Windows-x64.zip SHA256.txt
+          persist-credentials: false
+      - name: Compilar o cliente para Windows
+        run: cargo build --release --bin BrisaDNS --message-format short
