@@ -1,0 +1,32 @@
+name: Compilar e testar o Brisa DNS
+on:
+  push:
+    branches: [rust-0.22, main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Obter o projeto
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Conferir as ferramentas
+        run: |
+          gcc --version
+          rustc --version
+          ld -V
+          python3 --version
+      - name: Compilar e testar os programas para Windows x64
+        run: |
+          make -j2 test
+          make sanitize
+          sh tools/preview.sh
+          wc -c build/*.exe
+          sha256sum build/*.exe
