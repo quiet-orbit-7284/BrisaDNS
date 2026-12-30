@@ -17,6 +17,18 @@ const NAO: i32 = 7;
 const OK: i32 = 1;
 const CANCELAR: i32 = 2;
 
+// Na caixa MB_OK de botão único o Windows também pode usar IDCANCEL,
+// para permitir o fechamento por Esc. Nunca usar essa regra em uma escolha.
+unsafe fn identificador(janela: H, pedido: i32) -> i32 {
+    if pedido == OK && IsWindowVisible(GetDlgItem(janela, OK)) == 0
+        && IsWindowVisible(GetDlgItem(janela, SIM)) == 0 && IsWindowVisible(GetDlgItem(janela, NAO)) == 0
+    {
+        CANCELAR
+    } else {
+        pedido
+    }
+}
+
 fn instalar(respostas: &[i32]) {
     let titulo: Vec<_> = "Brisa DNS   /   Instalação\0".encode_utf16().collect();
     let mut processo = Command::new(r"build\Instalar-BrisaDNS.exe").spawn().unwrap();
@@ -44,7 +56,7 @@ fn instalar(respostas: &[i32]) {
                     visto = janela;
                 }
                 if janela != anterior && etapa < respostas.len() {
-                    let id = respostas[etapa];
+                    let id = identificador(janela, respostas[etapa]);
                     let botao = GetDlgItem(janela, id);
                     if !botao.is_null() && IsWindowVisible(botao) != 0 {
                         // Esperar a caixa de diálogo entrar no laço modal antes de BM_CLICK.
@@ -54,7 +66,7 @@ fn instalar(respostas: &[i32]) {
                         etapa += 1;
                     }
                 } else if janela == anterior && tentativa % 40 == 0 {
-                    let id = respostas[etapa - 1];
+                    let id = identificador(janela, respostas[etapa - 1]);
                     let botao = GetDlgItem(janela, id);
                     if !botao.is_null() {
                         assert_ne!(PostMessageW(janela, 0x111, id as usize, botao as isize), 0);
