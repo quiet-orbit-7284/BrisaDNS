@@ -218,14 +218,14 @@ unsafe fn provider_id(mut e: *mut Endpoint) -> i32 {
     return OTHER_DNS;
 }
 
-unsafe fn dns_label_text(mut a: *mut u8, mut off: i32, mut end: i32, mut out: [i8; 256]) -> i32 {
+unsafe fn dns_label_text(mut a: *mut u8, mut off: i32, mut end: i32, mut out: *mut i8) -> i32 {
     let mut used: i32 = 0i32;
     let mut jumps: i32 = 0i32;
     let mut bound: i32 = off;
     while (off < end) {
         let mut c: i32 = ((*(a).wrapping_offset(({ let __at = &raw mut off; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) as i32);
         if !((c != 0)) {
-            out[used as usize] = 0i8;
+            (*(out).wrapping_offset(used as isize)) = 0i8;
             return (((used != 0) && ((jumps != 0) || (off == end))) as i32);
         }
         if ((c & 192i32) == 192i32) {
@@ -244,7 +244,7 @@ unsafe fn dns_label_text(mut a: *mut u8, mut off: i32, mut end: i32, mut out: [i
             return 0i32;
         }
         if (used != 0) {
-            out[({ let __at = &raw mut used; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as usize] = 46i8;
+            (*(out).wrapping_offset(({ let __at = &raw mut used; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) = 46i8;
         }
         {
             let mut i: i32 = 0i32;
@@ -253,7 +253,7 @@ unsafe fn dns_label_text(mut a: *mut u8, mut off: i32, mut end: i32, mut out: [i
                     if !((islabel(((*(a).wrapping_offset(off as isize)) as i8)) != 0)) {
                         return 0i32;
                     }
-                    out[({ let __at = &raw mut used; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as usize] = (lower(((*(a).wrapping_offset(({ let __at = &raw mut off; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) as i32)) as i8);
+                    (*(out).wrapping_offset(({ let __at = &raw mut used; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) = (lower(((*(a).wrapping_offset(({ let __at = &raw mut off; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) as i32)) as i8);
                 }
                 i += 1;
             }
@@ -370,7 +370,7 @@ const CONFIRMED_FILTER: i32 = 4;
 const LIKELY_FILTER: i32 = 5;
 const FILTERS: i32 = 6;
 
-unsafe fn rank_event(mut rank: [Ranking; 6], mut dest: i32, mut reason: i32, mut company: i32, mut delta: i32) {
+unsafe fn rank_event(mut rank: *mut Ranking, mut dest: i32, mut reason: i32, mut company: i32, mut delta: i32) {
     if (reason == ALLOW) {
         return ;
     }
@@ -382,7 +382,7 @@ unsafe fn rank_event(mut rank: [Ranking; 6], mut dest: i32, mut reason: i32, mut
                     t += 1;
                     continue;
                 }
-                let mut r: *mut Ranking = (rank + t);
+                let mut r: *mut Ranking = (rank).wrapping_offset((t as isize));
                 (*r).total += delta;
                 if (reason == LIKELY_BLOCK) {
                     (*r).possible += delta;

@@ -39,7 +39,7 @@ unsafe fn handle(mut job: *mut Job, mut p: *mut Plan, mut log_result: *mut u8) {
         let mut m: i32 = client_resolve(p, (&raw mut (*job).q as *mut u8), (*job).n, (&raw mut ans as *mut u8), 0i32, (&raw mut r));
         if (m > 0i32) {
             sendto((*job).fd, (&raw mut ans as *mut u8), m, 0i32, ((&raw mut (*job).addr) as *mut u8), (*job).size);
-            log_result((&raw mut r));
+            (core::mem::transmute::<*mut u8, unsafe extern "C" fn(*mut Result) -> ()>(log_result))((&raw mut r));
         }
         end_reply();
         return ;
@@ -65,7 +65,7 @@ unsafe fn handle(mut job: *mut Job, mut p: *mut Plan, mut log_result: *mut u8) {
                         break;
                     }
                     put((&raw mut prefix as *mut u8), m);
-                    log_result((&raw mut r));
+                    (core::mem::transmute::<*mut u8, unsafe extern "C" fn(*mut Result) -> ()>(log_result))((&raw mut r));
                     let mut ok: i32 = (((sendall(s, (&raw mut prefix as *mut u8), 2i32) != 0) && (sendall(s, (&raw mut ans as *mut u8), m) != 0)) as i32);
                     end_reply();
                     if !((ok != 0)) {

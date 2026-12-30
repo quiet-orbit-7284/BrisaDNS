@@ -82,7 +82,7 @@ unsafe fn login_backoff() -> u32 {
     return (if (g_loginAttempts >= 5i32) { 4000u32 } else { (400u32 << (if (g_loginAttempts != 0) { (g_loginAttempts - 1i32) } else { 0i32 })) });
 }
 
-unsafe fn start_command(mut out: [u16; 300]) -> i32 {
+unsafe fn start_command(mut out: *mut u16) -> i32 {
     let mut path: [u16; 256] = unsafe { core::mem::zeroed::<[u16; 256]>() };
     let mut n: u32 = GetModuleFileNameW(core::ptr::null_mut::<u8>(), (&raw mut path as *mut u16), (((512u64 / 2u64) as i32) as u32));
     if ((!((n != 0)) || (n >= (((512u64 / 2u64) as i32) as u32))) || ((n + 10u32) >= 260u32)) {

@@ -87,12 +87,12 @@ unsafe fn dial(mut s: u64, mut addr: *mut u8, mut n: i32) -> i32 {
     return (!((ioctlsocket(s, (2147772030u32 as i32), (&raw mut nb)) != 0)) as i32);
 }
 
-unsafe fn parseip(mut ip: *mut i8, mut raw: [u8; 16]) -> i32 {
-    zero((&raw mut raw as *mut u8), 16i32);
-    if (inet_pton(2i32, ip, (&raw mut raw as *mut u8)) == 1i32) {
+unsafe fn parseip(mut ip: *mut i8, mut raw: *mut u8) -> i32 {
+    zero(raw, 16i32);
+    if (inet_pton(2i32, ip, raw) == 1i32) {
         return 4i32;
     }
-    if (inet_pton(23i32, ip, (&raw mut raw as *mut u8)) == 1i32) {
+    if (inet_pton(23i32, ip, raw) == 1i32) {
         return 6i32;
     }
     return 0i32;
@@ -416,7 +416,7 @@ unsafe fn tls_dns(mut t: *mut Tunnel, mut e: *mut Endpoint, mut q: *mut u8, mut 
         k = 2i32;
     } else {
         {
-            let mut part: *mut i8 = (&raw mut utf8::<6>("POST ") as *mut i8);
+            let mut part: *mut i8 = cstr!("POST ");
             let mut size: i32 = len(part);
             if ((k + size) >= ((8192u64 / 1u64) as i32)) {
                 return 0i32;
@@ -434,7 +434,7 @@ unsafe fn tls_dns(mut t: *mut Tunnel, mut e: *mut Endpoint, mut q: *mut u8, mut 
             k += size;
         }
         {
-            let mut part: *mut i8 = (&raw mut utf8::<18>(" HTTP/1.1\r\nHost: ") as *mut i8);
+            let mut part: *mut i8 = cstr!(" HTTP/1.1\r\nHost: ");
             let mut size: i32 = len(part);
             if ((k + size) >= ((8192u64 / 1u64) as i32)) {
                 return 0i32;
@@ -454,7 +454,7 @@ unsafe fn tls_dns(mut t: *mut Tunnel, mut e: *mut Endpoint, mut q: *mut u8, mut 
         let mut b: [i8; 20] = unsafe { core::mem::zeroed::<[i8; 20]>() };
         if ((*e).port != 443i32) {
             {
-                let mut part: *mut i8 = (&raw mut utf8::<2>(":") as *mut i8);
+                let mut part: *mut i8 = cstr!(":");
                 let mut size: i32 = len(part);
                 if ((k + size) >= ((8192u64 / 1u64) as i32)) {
                     return 0i32;
@@ -474,7 +474,7 @@ unsafe fn tls_dns(mut t: *mut Tunnel, mut e: *mut Endpoint, mut q: *mut u8, mut 
             }
         }
         {
-            let mut part: *mut i8 = (&raw mut utf8::<91>("\r\nAccept: application/dns-message\r\nContent-Type: application/dns-message\r\nContent-Length: ") as *mut i8);
+            let mut part: *mut i8 = cstr!("\r\nAccept: application/dns-message\r\nContent-Type: application/dns-message\r\nContent-Length: ");
             let mut size: i32 = len(part);
             if ((k + size) >= ((8192u64 / 1u64) as i32)) {
                 return 0i32;
@@ -493,7 +493,7 @@ unsafe fn tls_dns(mut t: *mut Tunnel, mut e: *mut Endpoint, mut q: *mut u8, mut 
             k += size;
         }
         {
-            let mut part: *mut i8 = (&raw mut utf8::<24>("\r\nConnection: close\r\n\r\n") as *mut i8);
+            let mut part: *mut i8 = cstr!("\r\nConnection: close\r\n\r\n");
             let mut size: i32 = len(part);
             if ((k + size) >= ((8192u64 / 1u64) as i32)) {
                 return 0i32;
@@ -622,16 +622,16 @@ static mut g_canarySeen: u32 = 0;
 
 static mut g_trafficPaused: i32 = 0;
 
-unsafe fn canary_name(mut out: [i8; 64], mut id: u32) {
-    bytes(((&raw mut out as *mut i8) as *mut u8), (cstr!("brisa-") as *mut u8), 6i32);
+unsafe fn canary_name(mut out: *mut i8, mut id: u32) {
+    bytes((out as *mut u8), (cstr!("brisa-") as *mut u8), 6i32);
     {
         let mut j: i32 = 0i32;
         while (j < 8i32) {
-            out[(6i32 + j) as usize] = (*(cstr!("0123456789abcdef")).wrapping_offset(((id >> (j * 4i32)) & 15u32) as isize));
+            (*(out).wrapping_offset((6i32 + j) as isize)) = (*(cstr!("0123456789abcdef")).wrapping_offset(((id >> (j * 4i32)) & 15u32) as isize));
             j += 1;
         }
     }
-    bytes(((&raw mut (out + 14i32) as *mut i8) as *mut u8), (cstr!(".example.com") as *mut u8), 13i32);
+    bytes(((out).wrapping_offset((14isize)) as *mut u8), (cstr!(".example.com") as *mut u8), 13i32);
 }
 
 unsafe fn check_canary(mut q: *mut u8, mut f: *mut Question, mut a: *mut u8, mut r: *mut Result) -> i32 {

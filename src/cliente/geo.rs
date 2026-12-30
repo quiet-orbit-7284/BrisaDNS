@@ -54,7 +54,7 @@ unsafe fn space_skip(mut p: *mut i8) -> *mut i8 {
     return p;
 }
 
-unsafe fn geo_json(mut text_arg: *mut i8, mut out: [i8; 3]) -> i32 {
+unsafe fn geo_json(mut text_arg: *mut i8, mut out: *mut i8) -> i32 {
     let mut p: *mut i8 = space_skip(text_arg);
     if (((*p) as i32) != 123i32) {
         return 0i32;
@@ -70,9 +70,9 @@ unsafe fn geo_json(mut text_arg: *mut i8, mut out: [i8; 3]) -> i32 {
                 if ((((((((*(p).wrapping_offset(0isize)) as i32) != 34i32) || (((*(p).wrapping_offset(1isize)) as i32) < 65i32)) || (((*(p).wrapping_offset(1isize)) as i32) > 90i32)) || (((*(p).wrapping_offset(2isize)) as i32) < 65i32)) || (((*(p).wrapping_offset(2isize)) as i32) > 90i32)) || (((*(p).wrapping_offset(3isize)) as i32) != 34i32)) {
                     return 0i32;
                 }
-                out[0usize] = (*(p).wrapping_offset(1isize));
-                out[1usize] = (*(p).wrapping_offset(2isize));
-                out[2usize] = 0i8;
+                (*(out).wrapping_offset(0isize)) = (*(p).wrapping_offset(1isize));
+                (*(out).wrapping_offset(1isize)) = (*(p).wrapping_offset(2isize));
+                (*(out).wrapping_offset(2isize)) = 0i8;
                 return 1i32;
             }
             p = p.wrapping_add(1);

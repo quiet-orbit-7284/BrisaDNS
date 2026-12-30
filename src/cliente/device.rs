@@ -29,11 +29,11 @@ unsafe fn device_input_ok(mut s: *mut u16) -> i32 {
     return ((((*(s).wrapping_offset((i - 1i32) as isize)) as i32) != 32i32) as i32);
 }
 
-unsafe fn with_device(mut url: [u16; 770], mut label_arg: *mut u16) -> i32 {
+unsafe fn with_device(mut url: *mut u16, mut label_arg: *mut u16) -> i32 {
     let mut tmp: [u16; 770] = unsafe { core::mem::zeroed::<[u16; 770]>() };
     let mut utf8: [i8; 512] = unsafe { core::mem::zeroed::<[i8; 512]>() };
     static mut s_digits: [u16; 17] = utf16::<17>("0123456789ABCDEF");
-    wcopy((&raw mut tmp as *mut u16), ((1540u64 / 2u64) as i32), (&raw mut url as *mut u16));
+    wcopy((&raw mut tmp as *mut u16), ((1540u64 / 2u64) as i32), url);
     if (!((nextdns_url((&raw mut tmp as *mut u16)) != 0)) || !((device_input_ok(label_arg) != 0))) {
         return 0i32;
     }
@@ -73,10 +73,10 @@ unsafe fn with_device(mut url: [u16; 770], mut label_arg: *mut u16) -> i32 {
     return 1i32;
 }
 
-unsafe fn extract_device(mut url: *mut u16, mut label_arg: [u16; 512]) -> i32 {
+unsafe fn extract_device(mut url: *mut u16, mut label_arg: *mut u16) -> i32 {
     let mut tmp: [u16; 770] = unsafe { core::mem::zeroed::<[u16; 770]>() };
     let mut utf8: [i8; 512] = unsafe { core::mem::zeroed::<[i8; 512]>() };
-    label_arg[0usize] = 0u16;
+    (*(label_arg).wrapping_offset(0isize)) = 0u16;
     wcopy((&raw mut tmp as *mut u16), 770i32, url);
     if !((nextdns_url((&raw mut tmp as *mut u16)) != 0)) {
         return 0i32;
@@ -104,29 +104,29 @@ unsafe fn extract_device(mut url: *mut u16, mut label_arg: [u16; 512]) -> i32 {
         }
     }
     utf8[n as usize] = 0i8;
-    if (!((MultiByteToWideChar(65001u32, 8u32, (&raw mut utf8 as *mut i8), (-1i32), label_arg, 512i32) != 0)) || !((device_input_ok((&raw mut label_arg as *mut u16)) != 0))) {
-        label_arg[0usize] = 0u16;
+    if (!((MultiByteToWideChar(65001u32, 8u32, (&raw mut utf8 as *mut i8), (-1i32), label_arg, 512i32) != 0)) || !((device_input_ok(label_arg) != 0))) {
+        (*(label_arg).wrapping_offset(0isize)) = 0u16;
         return 0i32;
     }
     return 1i32;
 }
 
-unsafe fn detected_device(mut out: [u16; 512]) -> i32 {
+unsafe fn detected_device(mut out: *mut u16) -> i32 {
     let mut count: u32 = 512u32;
     if ((!((GetComputerNameExW(1i32, out, (&raw mut count)) != 0)) || !((count != 0))) || (count >= 512u32)) {
         return 0i32;
     }
-    out[count as usize] = 0u16;
+    (*(out).wrapping_offset(count as isize)) = 0u16;
     {
         let mut i: u32 = 0u32;
         while (i < count) {
-            if (((out[i as usize] as i32) == 46i32) || !((out[i as usize] != 0))) {
+            if ((((*(out).wrapping_offset(i as isize)) as i32) == 46i32) || !(((*(out).wrapping_offset(i as isize)) != 0))) {
                 return 0i32;
             }
             i += 1;
         }
     }
-    return device_input_ok((&raw mut out as *mut u16));
+    return device_input_ok(out);
 }
 
 unsafe fn address_mode(mut id: i32) -> i32 {
@@ -202,7 +202,7 @@ unsafe fn finish_paste(mut id: i32) {
     }
 }
 
-unsafe fn read_address(mut id: i32, mut url: [u16; 770]) -> i32 {
+unsafe fn read_address(mut id: i32, mut url: *mut u16) -> i32 {
     GetWindowTextW(g_ctrl[id as usize], url, 770i32);
     if !((address_mode(id) != 0)) {
         return 1i32;
@@ -210,13 +210,13 @@ unsafe fn read_address(mut id: i32, mut url: [u16; 770]) -> i32 {
     let mut name: [u16; 512] = unsafe { core::mem::zeroed::<[u16; 512]>() };
     GetWindowTextW(g_ctrl[name_field(id) as usize], (&raw mut name as *mut u16), 512i32);
     let mut d: *mut DeviceDraft = ((&raw mut g_drafts as *mut DeviceDraft)).wrapping_offset((((id == SVURL) as i32) as isize));
-    if (((((*d).saved[0usize] as i32) != 0) && (weq((&raw mut url as *mut u16), (&raw mut (*d).base as *mut u16)) != 0)) && (weq((&raw mut name as *mut u16), (&raw mut (*d).name as *mut u16)) != 0)) {
+    if (((((*d).saved[0usize] as i32) != 0) && (weq(url, (&raw mut (*d).base as *mut u16)) != 0)) && (weq((&raw mut name as *mut u16), (&raw mut (*d).name as *mut u16)) != 0)) {
         wcopy(url, 770i32, (&raw mut (*d).saved as *mut u16));
         return 1i32;
     }
     if !(((*(&raw mut name as *mut u16)) != 0)) {
         let mut canonical: [u16; 770] = unsafe { core::mem::zeroed::<[u16; 770]>() };
-        wcopy((&raw mut canonical as *mut u16), 770i32, (&raw mut url as *mut u16));
+        wcopy((&raw mut canonical as *mut u16), 770i32, url);
         return (((!((nextdns_url((&raw mut canonical as *mut u16)) != 0)) || !((canonical[((((48u64 / 2u64) as i32) - 1i32) + 6i32) as usize] != 0))) || (extract_device((&raw mut canonical as *mut u16), (&raw mut name as *mut u16)) != 0)) as i32);
     }
     return with_device(url, (&raw mut name as *mut u16));

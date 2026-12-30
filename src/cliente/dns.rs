@@ -228,8 +228,8 @@ unsafe fn answer(mut q: *mut u8, mut f: *mut Question, mut a: *mut u8, mut n: i3
     return brisa_core::brisa_answer(q, (*f).end, (*f).type_, a, n);
 }
 
-unsafe fn firstip(mut a: *mut u8, mut n: i32, mut start_arg: i32, mut out: [i8; 64]) {
-    out[0usize] = 0i8;
+unsafe fn firstip(mut a: *mut u8, mut n: i32, mut start_arg: i32, mut out: *mut i8) {
+    (*(out).wrapping_offset(0isize)) = 0i8;
     {
         let mut i: i32 = 0i32;
         while (i < word((a).wrapping_offset((6isize)))) {
@@ -251,9 +251,9 @@ unsafe fn firstip(mut a: *mut u8, mut n: i32, mut start_arg: i32, mut out: [i8; 
                         while (x < 4i32) {
                             {
                                 if (x != 0) {
-                                    out[({ let __at = &raw mut k; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as usize] = 46i8;
+                                    (*(out).wrapping_offset(({ let __at = &raw mut k; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) = 46i8;
                                 }
-                                k += number((out + k), ((*(a).wrapping_offset(((off + 10i32) + x) as isize)) as i32));
+                                k += number((out).wrapping_offset((k as isize)), ((*(a).wrapping_offset(((off + 10i32) + x) as isize)) as i32));
                             }
                             x += 1;
                         }
@@ -267,15 +267,15 @@ unsafe fn firstip(mut a: *mut u8, mut n: i32, mut start_arg: i32, mut out: [i8; 
                         while (x < 16i32) {
                             {
                                 if ((x != 0) && ((x % 2i32) == 0i32)) {
-                                    out[({ let __at = &raw mut k; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as usize] = 58i8;
+                                    (*(out).wrapping_offset(({ let __at = &raw mut k; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) = 58i8;
                                 }
-                                out[({ let __at = &raw mut k; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as usize] = (*(cstr!("0123456789abcdef")).wrapping_offset((((*(a).wrapping_offset(((off + 10i32) + x) as isize)) as i32) >> 4i32) as isize));
-                                out[({ let __at = &raw mut k; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as usize] = (*(cstr!("0123456789abcdef")).wrapping_offset((((*(a).wrapping_offset(((off + 10i32) + x) as isize)) as i32) & 15i32) as isize));
+                                (*(out).wrapping_offset(({ let __at = &raw mut k; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) = (*(cstr!("0123456789abcdef")).wrapping_offset((((*(a).wrapping_offset(((off + 10i32) + x) as isize)) as i32) >> 4i32) as isize));
+                                (*(out).wrapping_offset(({ let __at = &raw mut k; let __old = *__at; *__at = __old.wrapping_add(1); __old }) as isize)) = (*(cstr!("0123456789abcdef")).wrapping_offset((((*(a).wrapping_offset(((off + 10i32) + x) as isize)) as i32) & 15i32) as isize));
                             }
                             x += 1;
                         }
                     }
-                    out[k as usize] = 0i8;
+                    (*(out).wrapping_offset(k as isize)) = 0i8;
                     return ;
                 }
             }

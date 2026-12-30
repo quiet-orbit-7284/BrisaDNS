@@ -148,7 +148,7 @@ static mut g_edgeEnabled: i32 = 0;
 
 static mut g_edgeFound: i32 = 0;
 
-unsafe fn edge_path(mut out: [u16; 320]) -> i32 {
+unsafe fn edge_path(mut out: *mut u16) -> i32 {
     let mut dirs: [i32; 2] = [42i32, 38i32];
     let mut tail: [u16; 39] = utf16::<39>("\\Microsoft\\Edge\\Application\\msedge.exe");
     {
@@ -162,11 +162,11 @@ unsafe fn edge_path(mut out: [u16; 320]) -> i32 {
                 }
                 let mut k: i32 = 0i32;
                 while (base[k as usize] != 0) {
-                    out[k as usize] = base[k as usize];
+                    (*(out).wrapping_offset(k as isize)) = base[k as usize];
                     k += 1;
                 }
-                wcopy((out + k), (320i32 - k), (&raw mut tail as *mut u16));
-                if !(((GetFileAttributesW((&raw mut out as *mut u16)) & 1040u32) != 0)) {
+                wcopy((out).wrapping_offset((k as isize)), (320i32 - k), (&raw mut tail as *mut u16));
+                if !(((GetFileAttributesW(out) & 1040u32) != 0)) {
                     return 1i32;
                 }
             }
