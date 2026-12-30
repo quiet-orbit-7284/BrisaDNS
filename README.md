@@ -6,9 +6,9 @@ Cliente DNS para **Windows 10 e 11 x64**, em português do Brasil. Cadastre vár
 
 ## Brisa DNS 0.22.0 beta
 
-O núcleo que lê as consultas DNS, valida as respostas e calcula a validade do cache agora usa Rust. Os temas e ícones são compactados sem perda na compilação. A tela carrega uma imagem de fundo por vez.
+O núcleo que lê as consultas DNS, valida as respostas e calcula a validade do cache agora usa Rust. Os temas e ícones são compactados sem perda na compilação. A tela carrega uma imagem de fundo por vez e libera as imagens ao minimizar para a bandeja.
 
-O ZIP da 0.22.0 beta será disponibilizado em [Releases](../../releases) após a compilação e o autoteste no Windows. A pasta [distribuicao](distribuicao/) contém o [pacote anterior, 0.21.0 beta](distribuicao/BrisaDNS-Windows-x64.zip).
+O ZIP da 0.22.0 beta é publicado em [Releases](../../releases) após a compilação e o autoteste no Windows. A pasta [distribuicao](distribuicao/) contém o [pacote anterior, 0.21.0 beta](distribuicao/BrisaDNS-Windows-x64.zip).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/tema-escuro.png">
@@ -68,7 +68,7 @@ Se o jogo falhar ao entrar, feche também o inicializador e use **Preparar jogo*
 
 ## Código e testes
 
-O projeto usa Rust e C com a API Win32. O ambiente de referência para compilar é Linux x86-64 com Rust estável (edição 2021), GCC, GNU binutils com suporte a `i386pep`, Make e Python 3. Os testes locais também usam OpenSSL e seus cabeçalhos de desenvolvimento.
+O projeto usa Rust e C com a API Win32. O ambiente de referência para compilar é Linux x86-64 com Rust estável (edição 2021), GCC, MinGW-w64, Make e Python 3. Instale o alvo do Rust para Windows com `rustup target add x86_64-pc-windows-gnu`. Os testes locais também usam OpenSSL e seus cabeçalhos de desenvolvimento.
 
 ```sh
 git clone https://github.com/guilhermecursi/BrisaDNS.git

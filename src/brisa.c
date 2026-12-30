@@ -602,7 +602,9 @@ static I window_proc(H w,U m,Q wp,I lp){
         SetBkColor((H)wp,PAPER);SetTextColor((H)wp,INK);return (I)white;
     case 0x111:command((int)(wp&65535),(wp>>16)&65535);return 0;
     case 0x113:tick();return 0;
-    case 0x5:if(wp==1 && trayon)ShowWindow(w,0);return 0;
+    case 0x5:
+        if(wp==1 && trayon){ShowWindow(w,0);release_pixels();}
+        return 0;
     case 0x8020:
         if(lp==0x202||lp==0x203||lp==0x405)command(OPENAPP,0);
         if(lp==0x205){
@@ -626,7 +628,7 @@ static I window_proc(H w,U m,Q wp,I lp){
             if(guard)WaitForSingleObject(guard,3000);
         }
         return 0;
-    case 2:if(trayon)Shell_NotifyIconW(2,&tray);tray.cb=0;trayon=0;PostQuitMessage(0);return 0;
+    case 2:release_pixels();if(trayon)Shell_NotifyIconW(2,&tray);tray.cb=0;trayon=0;PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(w,m,wp,lp);
 }
@@ -669,6 +671,9 @@ __attribute__((no_stack_protector)) void start(void){
             instance=module;
             if(!assets || !pixels(201,1624*432*3) || !pixels(202,1624*432*3) ||
                !pixels(201,1624*432*3) || !pixels(203,IC_COUNT*4096))ExitProcess(5);
+            release_pixels();
+            if(!pixels(202,1624*432*3) || !pixels(203,IC_COUNT*4096))ExitProcess(5);
+            release_pixels();
         }
         if(!assets){
             MessageBoxW(0,L"Falha ao conferir os ícones ou o modelo NextDNS. Extraia novamente o aplicativo.",TITLE,16);
@@ -755,3 +760,8 @@ __attribute__((no_stack_protector)) void start(void){
     if(stopSignal)SetEvent(stopSignal);
     ExitProcess(0);
 }
+
+#ifdef __MINGW32__
+// Mantém uma realocação de imagem mesmo quando todas as instruções são relativas.
+static void (*const entry_reference)(void) __attribute__((used))=start;
+#endif

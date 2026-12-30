@@ -1,4 +1,4 @@
-/* O ld PE recebe a saída ELF parcial com as seções agrupadas como no app em C. */
+/* Agrupa as seções do núcleo ELF para os testes de integração no Linux. */
 SECTIONS {
     .text : { *(.text .text.*) }
     .rodata : { *(.rodata .rodata.*) }

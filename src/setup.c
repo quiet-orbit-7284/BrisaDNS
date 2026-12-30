@@ -114,3 +114,8 @@ __attribute__((no_stack_protector)) void start(void){
     if(status==1)MessageBoxW(0,L"Não foi possível concluir. Confira a pasta do usuário, espaço livre e permissões.",TITLE,16);
     ExitProcess(status);
 }
+
+#ifdef __MINGW32__
+// Mantém uma realocação de imagem mesmo quando todas as instruções são relativas.
+static void (*const entry_reference)(void) __attribute__((used))=start;
+#endif

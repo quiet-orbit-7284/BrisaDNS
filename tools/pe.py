@@ -1,4 +1,4 @@
-"""Generate a conventional x64 PE import table and Windows resources for GNU ld."""
+"""Gera os recursos COFF e as bibliotecas de importação com o MinGW-w64."""
 import re, struct, subprocess, sys
 setup="--setup" in sys.argv
 from pathlib import Path
@@ -11,30 +11,28 @@ parts=re.split(r'// dll (\w+)\n',headers)[1:]
 decl={k:v for k,v in zip(parts[::2],parts[1::2])}
 decl['WS2_32']=(root/'src/net.h').read_text().split('#else')[0]
 decl['SECUR32']=(root/'src/schannel.h').read_text()
-for sym in subprocess.check_output(['nm','-u',build/('setup.o' if setup else 'app.o')],text=True).splitlines():
+prefix='x86_64-w64-mingw32-'
+program='setup' if setup else 'app'
+obj=build/('win-'+program+'.o')
+for sym in subprocess.check_output([prefix+'nm','-u',obj],text=True).splitlines():
     name=sym.split()[-1]
-    dll=next(k for k,v in decl.items() if re.search(r'\b'+name+r'\s*\(',v))
+    if name.startswith('brisa_') or name in ('___chkstk_ms','__chkstk_ms'):
+        continue  # Símbolos do núcleo Rust e da sondagem de pilha do GCC.
+    dll=next((k for k,v in decl.items() if re.search(r'\b'+re.escape(name)+r'\s*\(',v)),None)
+    if not dll:
+        raise SystemExit('Importação desconhecida: '+name)
     imports[dll].append(name)
-# Use explicit names for Schannel functions that may also appear in network code.
-lines=[]
-p=lines.append
-p('.section .data,"aw"\n.align 8\n.quad start')
-p('.section .idata$2,"aw"')
-for dll in imports:
-    p(f'.long ilt{dll}-0x400000,0,0,dll{dll}-0x400000,iat{dll}-0x400000')
-for kind,num in [('ilt',4),('iat',5)]:
-    p(f'.section .idata${num},"aw"')
-    for dll,names in imports.items():
-        p(f'{kind}{dll}:')
-        for sym in names:p(f'{kind}_{sym}: .long sym_{sym}-0x400000,0')
-        p('.quad 0')
-p('.section .idata$6,"aw"')
-for dll,names in imports.items():
-    p(f'dll{dll}: .asciz "{dll}.dll"')
-    for name in names:p(f'.align 2\nsym_{name}: .short 0\n.asciz "{name}"')
-p('.text')
-for names in imports.values():
-    for sym in names:p(f'.global {sym}\n{sym}: jmp *iat_{sym}(%rip)')
+
+args=[]
+for dll,names in sorted(imports.items()):
+    stem=program+'-'+dll
+    definition=build/(stem+'.def')
+    lib='build/'+stem+'.a'
+    definition.write_text('LIBRARY '+dll+'.dll\nEXPORTS\n'+'\n'.join(sorted(names))+'\n')
+    subprocess.run([prefix+'dlltool','--machine','i386:x86-64','--def',str(definition),
+                    '--output-lib',lib],check=True)
+    args.append(lib)
+
 # Group 1 remains the Brisa application mark. Use the same silhouette for
 # compact shell states, with distinct symbols even in monochrome.
 def rounded(x,y,l,t,r,b,rad):
@@ -90,21 +88,15 @@ for k in range(1,2 if setup else 8):
 entries={3:icons,14:groups,24:{1:(root/'src/manifest.xml').read_bytes()}}
 if setup:entries[10]={101:(build/'BrisaDNS.exe').read_bytes()}
 else:entries[10]={i+201:(build/(name+'.brc')).read_bytes() for i,name in enumerate(['dia','noite','glyphs'])}
-entries=dict(sorted(entries.items()))
-p('.section .rsrc,"a"\n.align 4\nresources:')
-def directory(name,pairs):
-    p(f'{name}: .long 0,0,0\n.short 0,{len(pairs)}')
-    for k,v in pairs:p(f'.long {k},{v}-resources')
-directory('rroot',[(k,f'0x80000000+rt{k}') for k in entries])
-for k,v in entries.items():
-    directory(f'rt{k}',[(i,f'0x80000000+ri{k}_{i}') for i in v])
-    for i,b in v.items():
-        directory(f'ri{k}_{i}',[(0,f're{k}_{i}')])
-        p(f're{k}_{i}: .long rb{k}_{i}-0x400000,{len(b)},0,0')
-for k,v in entries.items():
-    for i,b in v.items():
-        fn=f'build/res{k}_{i}.bin'
-        (root/fn).write_bytes(b)
-        p(f'.align 4\nrb{k}_{i}: .incbin "{fn}"')
-(build/('setup-imports.s' if setup else 'imports.s')).write_text('\n'.join(lines)+'\n')
-for name,symbols in imports.items():print(name,', '.join(symbols))
+lines=['LANGUAGE 0, 0']
+for kind,values in sorted(entries.items()):
+    for resource,data in sorted(values.items()):
+        path=f'build/{program}-{kind}-{resource}.bin'
+        (root/path).write_bytes(data)
+        lines.append(f'{resource} {kind} "{path}"')
+rc=build/(program+'.rc')
+rc.write_text('\n'.join(lines)+'\n',encoding='ascii')
+resource_obj='build/'+program+'-resources.o'
+subprocess.run([prefix+'windres','-i',str(rc),'-O','coff','-o',resource_obj],check=True)
+args.append(resource_obj)
+(build/(program+'.rsp')).write_text('\n'.join(args)+'\n',encoding='ascii')

@@ -1,6 +1,7 @@
 // Optional, offline design review on Linux. Calls the same layout, paint and
 // button functions as the Windows UI. Cairo approximates GDI and native text.
 #include <stdio.h>
+#include <stdlib.h>
 #include <stdarg.h>
 #include <assert.h>
 #include "../src/brisa.c"
@@ -126,7 +127,8 @@ int IsWindowVisible(H h){return ui[(Q)h].visible;}
 H GetFocus(void){return 0;}
 U GetFileAttributesW(Str p){return 0x80;}
 int RegGetValueW(H h,Str sub,Str key,U mask,U *type,H out,U *sz){return 2;}
-H HeapAlloc(H h,U a,Q b){return 0;}
+H HeapAlloc(H h,U a,Q b){return calloc(1,b);}
+int HeapFree(H h,U a,H p){free(p);return 1;}
 H GetProcessHeap(void){return 0;}
 void AcquireSRWLockExclusive(void *x){}
 void ReleaseSRWLockExclusive(void *x){}
@@ -203,5 +205,9 @@ int main(void){
         for(int i=0;i<COUNT(font);i++)font[i]=make_font(i);
         render(0,j,j?"build/large.png":"build/small.png");
     }
+    release_pixels();
+    assert(!scenery.data && !glyphBuffer.data);
+    assert(pixels(201,1624*432*3) && pixels(203,IC_COUNT*4096));
+    release_pixels();
     printf("Layout reviewed: 8 pages, two themes, %d overflow warnings.\n",overflows);
 }
