@@ -3,7 +3,7 @@ WIN_CC = x86_64-w64-mingw32-gcc
 WIN_TARGET = x86_64-pc-windows-gnu
 RUSTC ?= rustc
 RUST_EDITION = --edition=2021
-RUST_FLAGS = $(RUST_EDITION) --crate-type=lib --emit=obj -C opt-level=2 -C codegen-units=1 -C panic=abort -C no-redzone=yes -C relocation-model=pic -C force-unwind-tables=no
+RUST_FLAGS = $(RUST_EDITION) --crate-type=lib --emit=obj -C opt-level=2 -C codegen-units=1 -C panic=abort -C no-redzone=yes -C relocation-model=pic
 RUST_SRC = rust/lib.rs rust/codec.rs rust/dns.rs
 ASSETS = build/dia.brc build/noite.brc build/glyphs.brc
 .DELETE_ON_ERROR:
@@ -15,23 +15,23 @@ all: build/BrisaDNS.exe build/Instalar-BrisaDNS.exe
 build:
 	mkdir -p build
 build/pack: tools/pack.rs rust/codec.rs | build
-	env -u MAKEFLAGS $(RUSTC) $(RUST_EDITION) -O $< -o $@
+	env -u MAKEFLAGS -u MFLAGS $(RUSTC) $(RUST_EDITION) -O $< -o $@
 build/%.brc: src/%.bin build/pack
 	build/pack $< $@
 recursos: $(ASSETS)
 build/rust-raw.o: $(RUST_SRC) | build
-	env -u MAKEFLAGS $(RUSTC) $(RUST_FLAGS) $< -o $@
+	env -u MAKEFLAGS -u MFLAGS $(RUSTC) $(RUST_FLAGS) $< -o $@
 build/nucleo.o: build/rust-raw.o tools/rust.ld
 	ld -r -T tools/rust.ld -o $@ $<
 	@if nm -u $@ | grep .; then echo "O núcleo Rust precisa ser independente de bibliotecas externas."; exit 1; fi
 build/test-rust: $(RUST_SRC) rust/tests.rs | build
-	env -u MAKEFLAGS $(RUSTC) $(RUST_EDITION) --test $< -o $@
+	env -u MAKEFLAGS -u MFLAGS $(RUSTC) $(RUST_EDITION) --test $< -o $@
 build/app.o: build/app-c.o build/nucleo.o
 	ld -r -o $@ $^
 build/app-c.o: src/brisa.c $(HEADERS) | build
 	$(CC) $(WIN_FLAGS) -c $< -o $@
 build/win-rust.o: $(RUST_SRC) | build
-	env -u MAKEFLAGS $(RUSTC) $(RUST_FLAGS) --target $(WIN_TARGET) $< -o $@
+	env -u MAKEFLAGS -u MFLAGS $(RUSTC) $(RUST_FLAGS) --target $(WIN_TARGET) $< -o $@
 	@if x86_64-w64-mingw32-nm -u $@ | grep .; then echo "Dependência inesperada no núcleo para Windows"; exit 1; fi
 build/win-app.o: src/brisa.c $(HEADERS) | build
 	$(WIN_CC) $(COFF_FLAGS) -c $< -o $@
