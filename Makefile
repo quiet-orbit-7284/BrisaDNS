@@ -6,6 +6,7 @@ RUST_SRC = rust/lib.rs rust/codec.rs rust/dns.rs
 ASSETS = build/dia.brc build/noite.brc build/glyphs.brc
 .DELETE_ON_ERROR:
 WIN_FLAGS = -m64 -mabi=ms -mno-red-zone -maccumulate-outgoing-args -ffreestanding -fshort-wchar -fno-builtin -fpie -Os -fno-ident -fno-asynchronous-unwind-tables -fstack-clash-protection -fstack-protector-strong -mstack-protector-guard=global -fno-strict-aliasing -Wall -Wextra -D_WIN32 -D_WIN64
+PE_FLAGS = -mi386pep --image-base 0x400000 --section-alignment 4096 --file-alignment 512 --subsystem windows:6.02 --no-insert-timestamp --dynamicbase --nxcompat --high-entropy-va --stack 0x300000,0x10000 -e start -s
 HEADERS = $(wildcard src/*.h)
 all: build/BrisaDNS.exe build/Instalar-BrisaDNS.exe
 build:
@@ -29,16 +30,18 @@ build/app-c.o: src/brisa.c $(HEADERS) | build
 build/imports.o: build/app.o tools/pe.py src/manifest.xml $(ASSETS) src/glyphs.bin
 	python3 tools/pe.py
 	as --64 build/imports.s -o $@
-build/BrisaDNS.exe: build/app.o build/imports.o
-	ld -mi386pep --image-base 0x400000 --subsystem windows:6.02 --no-insert-timestamp --dynamicbase --nxcompat --high-entropy-va --stack 0x300000,0x10000 -e start -s -o $@ $^
+build/%-pe.o: build/%.o tools/pe-sections.ld
+	ld -r -T tools/pe-sections.ld -o $@ $<
+build/BrisaDNS.exe: build/app-pe.o build/imports.o
+	ld $(PE_FLAGS) -o $@ $^
 	python3 tools/validate.py $@
 build/setup.o: src/setup.c $(HEADERS) | build
 	$(CC) $(WIN_FLAGS) -Wno-unused-function -c $< -o $@
 build/setup-imports.o: build/setup.o build/BrisaDNS.exe tools/pe.py src/manifest.xml
 	python3 tools/pe.py --setup
 	as --64 build/setup-imports.s -o $@
-build/Instalar-BrisaDNS.exe: build/setup.o build/setup-imports.o
-	ld -mi386pep --image-base 0x400000 --subsystem windows:6.02 --no-insert-timestamp --dynamicbase --nxcompat --high-entropy-va --stack 0x300000,0x10000 -e start -s -o $@ $^
+build/Instalar-BrisaDNS.exe: build/setup-pe.o build/setup-imports.o
+	ld $(PE_FLAGS) -o $@ $^
 	python3 tools/validate.py $@
 build/probe: tests/probe.c $(HEADERS) build/nucleo.o | build
 	$(CC) -Wall -Wextra -O2 tests/probe.c build/nucleo.o -o $@ -lssl -lcrypto
