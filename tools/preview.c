@@ -130,6 +130,9 @@ int RegGetValueW(H h,Str sub,Str key,U mask,U *type,H out,U *sz){return 2;}
 H HeapAlloc(H h,U a,Q b){return __builtin_calloc(1,b);}
 int HeapFree(H h,U a,H p){__builtin_free(p);return 1;}
 H GetProcessHeap(void){return 0;}
+// A prévia usa os adaptadores de demonstração. Nunca enumera placas reais.
+U GetAdaptersAddresses(U family,U flags,void *reserved,Adapter *data,U *size){return 232;}
+U ConvertInterfaceLuidToGuid(const Q *luid,Guid *guid){return 1168;}
 void AcquireSRWLockExclusive(void *x){}
 void ReleaseSRWLockExclusive(void *x){}
 int MoveWindow(H h,int x,int y,int w,int b,int f){return 1;}
