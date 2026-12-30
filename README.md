@@ -2,7 +2,13 @@
 
 Cliente DNS para **Windows 10 e 11 x64**, em português do Brasil. Cadastre vários serviços, troque o provedor principal com um clique e acompanhe as consultas recebidas pelo Brisa.
 
-**[Baixar Brisa DNS 0.21.0 beta para Windows x64](https://github.com/guilhermecursi/BrisaDNS/raw/refs/heads/main/distribuicao/BrisaDNS-Windows-x64.zip)** · [Manual](docs/MANUAL.md) · [Jogos e VPN](JOGOS.txt) · [Compilação e testes](DESENVOLVIMENTO.md)
+**[Versões e downloads](../../releases)** · [Notas da 0.22.0 beta](NOTAS.md) · [Manual](docs/MANUAL.md) · [Jogos e VPN](JOGOS.txt) · [Compilação e testes](DESENVOLVIMENTO.md)
+
+## Brisa DNS 0.22.0 beta
+
+O núcleo que lê as consultas DNS, valida as respostas e calcula a validade do cache agora usa Rust. Os temas e ícones são compactados sem perda na compilação. A tela carrega uma imagem de fundo por vez e libera as imagens ao minimizar para a bandeja.
+
+O ZIP da 0.22.0 beta é publicado em [Releases](../../releases) após a compilação e o autoteste no Windows. A pasta [distribuicao](distribuicao/) contém o [pacote anterior, 0.21.0 beta](distribuicao/BrisaDNS-Windows-x64.zip).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/imagens/tema-escuro.png">
@@ -13,13 +19,13 @@ Cliente DNS para **Windows 10 e 11 x64**, em português do Brasil. Cadastre vár
 
 ## Primeira conexão
 
-1. Baixe e extraia o [pacote do Windows](distribuicao/BrisaDNS-Windows-x64.zip). Ele inclui o aplicativo, o instalador, o autoteste e os guias em português.
+1. Baixe e extraia o pacote do Windows da versão desejada. Ele inclui o aplicativo, o instalador, o autoteste e os guias em português.
 2. Com o Brisa fechado, execute `Autoteste.cmd` para testar o proxy local sem alterar o DNS da placa.
 3. Para instalar, abra `Instalar-BrisaDNS.exe`. Para usar a versão portátil, abra `BrisaDNS.exe` na pasta extraída.
 4. Em **Servidores**, escolha o provedor. Se usar um perfil particular, preencha o endereço do seu serviço. Clique em **Testar**.
 5. Em **Conexão**, confira o adaptador e o modo de proteção. Clique em **Conectar**. O Windows pode pedir permissão de administrador para aplicar o DNS.
 
-**Requisitos** — Windows 10 versão 2004, compilação 19041 ou posterior, ou Windows 11. A distribuição é de 64 bits. Os dois executáveis desta beta ainda não têm assinatura digital. Confira os [valores SHA-256](distribuicao/SHA256.txt) antes de executar.
+**Requisitos** — Windows 10 versão 2004, compilação 19041 ou posterior, ou Windows 11. A distribuição é de 64 bits. Os dois executáveis desta beta ainda não têm assinatura digital. Confira o SHA-256 publicado junto ao ZIP da versão escolhida antes de executar.
 
 Para atualizar, desconecte o Brisa, saia pelo ícone da bandeja e execute o novo instalador. Se houver uma restauração pendente, consulte [Recuperação](docs/MANUAL.md#recuperação) antes de mudar a configuração da rede.
 
@@ -62,26 +68,26 @@ Se o jogo falhar ao entrar, feche também o inicializador e use **Preparar jogo*
 
 ## Código e testes
 
-O projeto usa C e a API Win32. O ambiente de referência para compilar é Linux x86-64 com GCC 14, GNU binutils com suporte a `i386pep`, Make e Python 3. Os testes locais também usam OpenSSL e seus cabeçalhos de desenvolvimento.
+O projeto usa Rust e C com a API Win32. O ambiente de referência para compilar é Linux x86-64 com Rust estável (edição 2021), GCC, MinGW-w64, Make e Python 3. Instale o alvo do Rust para Windows com `rustup target add x86_64-pc-windows-gnu`. Os testes locais também usam OpenSSL e seus cabeçalhos de desenvolvimento.
 
 ```sh
 git clone https://github.com/guilhermecursi/BrisaDNS.git
 cd BrisaDNS
-make
-make test
+make pacote
 ```
 
-Os executáveis saem em `build/`. Veja o [guia técnico](DESENVOLVIMENTO.md) para revisar os testes, gerar prévias e validar o comportamento em uma máquina Windows.
+O ZIP e os executáveis saem em `build/`. Veja o [guia técnico](DESENVOLVIMENTO.md) para revisar os testes, gerar prévias e validar o comportamento em uma máquina Windows.
 
 A versão 0.21.0 passou em 30 cenários de rede local, 90 simulações de chamadas do Windows e 15 cenários do instalador. Os testes foram executados em Linux. A validação em Windows real, com a X-VPN e o login no Marvel Rivals, continua pendente.
 
 | Pasta | Conteúdo |
 | --- | --- |
+| [rust](rust/) | Análise de pacotes DNS, tempos de cache e descompactação |
 | [src](src/) | Cliente, interface, recursos gráficos e instalador |
 | [tests](tests/) | Testes de transporte, proteção, inicialização e instalação |
 | [tools](tools/) | Geração de recursos, verificação de executáveis e prévias |
 | [docs](docs/) | Manual e imagens dos dois temas |
-| [distribuicao](distribuicao/) | Pacote do Windows e valores SHA-256 |
+| [distribuicao](distribuicao/) | Pacote do Windows 0.21.0 beta e valores SHA-256 |
 
 ## Encontrou um problema?
 

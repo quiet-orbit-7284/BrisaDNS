@@ -602,7 +602,9 @@ static I window_proc(H w,U m,Q wp,I lp){
         SetBkColor((H)wp,PAPER);SetTextColor((H)wp,INK);return (I)white;
     case 0x111:command((int)(wp&65535),(wp>>16)&65535);return 0;
     case 0x113:tick();return 0;
-    case 0x5:if(wp==1 && trayon)ShowWindow(w,0);return 0;
+    case 0x5:
+        if(wp==1 && trayon){ShowWindow(w,0);release_pixels();}
+        return 0;
     case 0x8020:
         if(lp==0x202||lp==0x203||lp==0x405)command(OPENAPP,0);
         if(lp==0x205){
@@ -626,7 +628,7 @@ static I window_proc(H w,U m,Q wp,I lp){
             if(guard)WaitForSingleObject(guard,3000);
         }
         return 0;
-    case 2:if(trayon)Shell_NotifyIconW(2,&tray);tray.cb=0;trayon=0;PostQuitMessage(0);return 0;
+    case 2:release_pixels();if(trayon)Shell_NotifyIconW(2,&tray);tray.cb=0;trayon=0;PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(w,m,wp,lp);
 }
@@ -650,10 +652,12 @@ __attribute__((no_stack_protector)) void start(void){
     }
     if(applying)ExitProcess(14);
     if(argc==2 && weq(argv[1],L"--restore"))ExitProcess(helper(0,0,0,0,0,0,0));
+    int quietTest=argc==2 && weq(argv[1],L"--autoteste-ci");
     byte wsa[512];
-    if(WSAStartup(0x202,wsa)){MessageBoxW(0,L"Falha ao iniciar o Winsock.",TITLE,16);ExitProcess(2);}
+    if(WSAStartup(0x202,wsa)){if(quietTest)ExitProcess(2);MessageBoxW(0,L"Falha ao iniciar o Winsock.",TITLE,16);ExitProcess(2);}
     int line=selftest();
-    if(!line && argc==2 && weq(argv[1],L"--autoteste")){
+    if(quietTest && line)ExitProcess(3);
+    if(!line && argc==2 && (quietTest || weq(argv[1],L"--autoteste"))){
         W id[770]=L"c2ke6y";
         int assets=nextdns_url(id) && weq(id,L"https://dns.nextdns.io/c2ke6y");
         W device[DEVICE_CAP];
@@ -663,6 +667,14 @@ __attribute__((no_stack_protector)) void start(void){
             with_device(id,L"") && weq(id,L"https://dns.nextdns.io/c2ke6y");
         H module=GetModuleHandleW(0);
         for(int j=1;j<=7;j++)if(!LoadIconW(module,WINID(j)))assets=0;
+        if(quietTest){
+            instance=module;
+            if(!assets || !pixels(201,1624*432*3) || !pixels(202,1624*432*3) ||
+               !pixels(201,1624*432*3) || !pixels(203,IC_COUNT*4096))ExitProcess(5);
+            release_pixels();
+            if(!pixels(202,1624*432*3) || !pixels(203,IC_COUNT*4096))ExitProcess(5);
+            release_pixels();
+        }
         if(!assets){
             MessageBoxW(0,L"Falha ao conferir os ícones ou o modelo NextDNS. Extraia novamente o aplicativo.",TITLE,16);
             ExitProcess(4);
@@ -670,6 +682,7 @@ __attribute__((no_stack_protector)) void start(void){
         int ok=start_engine(1,5354) && loopcheck(1,5354);
         stop_engine();
         for(int j=0;j<100 && !drained();j++)Sleep(20);
+        if(quietTest)ExitProcess(ok?0:4);
         MessageBoxW(0,ok?L"Rankings, formato de nome no NextDNS, ícones e proxy local em 127.0.0.1:5354 aprovados (UDP e TCP). Nenhum adaptador alterado.":L"Falha no teste local. Confira se a porta 5354 está livre. Nenhum adaptador alterado.",TITLE,ok?64:16);
         ExitProcess(ok?0:4);
     }
@@ -747,3 +760,8 @@ __attribute__((no_stack_protector)) void start(void){
     if(stopSignal)SetEvent(stopSignal);
     ExitProcess(0);
 }
+
+#ifdef __MINGW32__
+// Mantém uma realocação de imagem mesmo quando todas as instruções são relativas.
+static void (*const entry_reference)(void) __attribute__((used))=start;
+#endif

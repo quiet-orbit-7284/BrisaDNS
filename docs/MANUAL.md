@@ -1,6 +1,6 @@
-# Brisa DNS 0.21.0 beta
+# Brisa DNS 0.22.0 beta
 
-Cliente portátil ou instalável em português para Windows 10 x64, versão 2004 (build 19041) ou posterior, e Windows 11 x64. Usa a API SetInterfaceDnsSettings do Windows. Os dois executáveis estão sem assinatura digital. O programa não foi executado em um Windows real nesta entrega. Leia o guia antes de alterar o DNS do seu adaptador.
+Cliente portátil ou instalável em português para Windows 10 x64, versão 2004 (build 19041) ou posterior, e Windows 11 x64. Usa a API SetInterfaceDnsSettings do Windows. Os dois executáveis estão sem assinatura digital. O autoteste local não cobre o uso com VPN ou a troca do DNS da placa. Leia o guia antes de alterar o DNS do seu adaptador.
 
 ## Marvel Rivals e X-VPN sem placa virtual
 

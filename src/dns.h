@@ -50,30 +50,17 @@ static int domain(const char *s){
     return k>0;
 }
 typedef struct {char name[256]; int end,type,limit;} Question;
-// One IN question. Only an optional OPT pseudo-record may follow.
+// A mesma ABI x64 é usada pelo programa e pelos testes no Linux.
+_Static_assert(sizeof(Question)==268 && offsetof(Question,end)==256 &&
+    offsetof(Question,type)==260 && offsetof(Question,limit)==264,"Question / Rust");
+#define BRISA_ABI __attribute__((ms_abi))
+extern int BRISA_ABI brisa_question(const byte*,int,Question*);
+extern int BRISA_ABI brisa_skip_name(const byte*,int,int);
+extern int BRISA_ABI brisa_answer(const byte*,int,int,const byte*,int);
+extern int BRISA_ABI brisa_cache_ttl(const byte*,int,int,u16*);
+extern int BRISA_ABI brisa_unpack(const byte*,u32,byte*,u32);
 static int question(const byte *q,int n,Question *f){
-    if(n<17 || n>MAXQ || (q[2]&0xfa) || (q[3]&0x4f) || word(q+4)!=1 ||
-       word(q+6) || word(q+8) || word(q+10)>1) return 0;
-    int i=12, w=0;
-    while(i<n && q[i]){
-        int k=q[i++];
-        if(k>63 || i+k>=n || i+k>266) return 0;
-        if(w) f->name[w++]='.';
-        while(k--){
-            char c=q[i++];
-            if(!islabel(c)) return 0;
-            f->name[w++]=lower(c);
-        }
-    }
-    f->name[w]=0;
-    if(i+5>n || word(q+i+3)!=1) return 0;
-    f->type=word(q+i+1); f->end=i+=5;
-    f->limit=512;
-    if(word(q+10)){
-        if(i+11>n || q[i] || word(q+i+1)!=41 || i+11+word(q+i+9)!=n) return 0;
-        int sz=word(q+i+3); f->limit=sz<512?512:MIN(sz,4096);
-    }else if(i!=n) return 0;
-    return 1;
+    return brisa_question(q,n,f);
 }
 static int makequery(byte *q,const char *host,int type,int id){
     if(!domain(host)) return 0;
@@ -91,33 +78,10 @@ static int reply(const byte *q,const Question *f,byte *a,int code){
     a[3]=0x80|(q[3]&16)|(code&15); zero(a+6,6); return f->end;
 }
 static int skipname(const byte *p,int n,int i){
-    int start=i;
-    while(i<n && i-start<255){
-        int k=p[i++];
-        if(k==0) return i;
-        if((k&192)==192) {
-            if(i>=n) return -1;
-            int dst=((k&63)<<8)+p[i];
-            return dst>=12 && dst<start ? i+1 : -1;
-        }
-        if(k>63 || i+k>=n) return -1;
-        i+=k;
-    }
-    return -1;
+    return brisa_skip_name(p,n,i);
 }
 static int answer(const byte *q,const Question *f,const byte *a,int n){
-    if(n<f->end || n>MAXMSG || word(q)!=word(a) || (a[2]&0xf8)!=128 || word(a+4)!=1) return 0;
-    for(int i=12;i<f->end-4;i++) if(lower(q[i])!=lower(a[i])) return 0;
-    if(word(a+f->end-4)!=f->type || word(a+f->end-2)!=1) return 0;
-    if(a[2]&2) return 1;
-    int off=f->end, count=word(a+6)+word(a+8)+word(a+10);
-    for(int i=0;i<count;i++){
-        off=skipname(a,n,off);
-        if(off<0 || off+10>n) return 0;
-        off+=10+word(a+off+8);
-        if(off>n) return 0;
-    }
-    return off==n;
+    return brisa_answer(q,f->end,f->type,a,n);
 }
 static void firstip(const byte *a,int n,int start,char out[64]){
     out[0]=0;

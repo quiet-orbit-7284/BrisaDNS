@@ -4,15 +4,33 @@
 typedef struct {U size;int w,h;u16 planes,bits;U rest[6];} DibHeader;
 _Static_assert(sizeof(DibHeader)==40,"BITMAPINFOHEADER");
 static int hot[LASTID],isCombo[LASTID];
+// Só a thread da interface usa estes buffers. Os dois temas compartilham
+// a mesma área. O proxy em segundo plano não precisa descompactar as imagens.
+typedef struct {byte *data;int id;} CanvasBuffer;
+static CanvasBuffer scenery,glyphBuffer;
+static void release_pixels(void){
+    if(scenery.data)HeapFree(GetProcessHeap(),0,scenery.data);
+    if(glyphBuffer.data)HeapFree(GetProcessHeap(),0,glyphBuffer.data);
+    scenery=(CanvasBuffer){0};glyphBuffer=(CanvasBuffer){0};
+}
 static const byte *pixels(int id,U size){
-    static const byte *data[3];int k=id-201;
-    if(!data[k]){
-        H res=FindResourceW(instance,WINID(id),WINID(10));
-        if(!res || SizeofResource(instance,res)!=size)return 0;
-        H h=LoadResource(instance,res);
-        if(h)data[k]=LockResource(h);
-    }
-    return data[k];
+    if(id<201 || id>203 || size!=(id==203?IC_COUNT*4096:1624*432*3))return 0;
+    CanvasBuffer *buf=id==203?&glyphBuffer:&scenery;
+    if(buf->id==id)return buf->data;
+    H res=FindResourceW(instance,WINID(id),WINID(10));
+    if(!res)return 0;
+    U n=SizeofResource(instance,res);
+    if(!n || n>=size)return 0;
+    H h=LoadResource(instance,res);
+    if(!h)return 0;
+    const byte *data=LockResource(h);
+    if(!data)return 0;
+    if(!buf->data)buf->data=HeapAlloc(GetProcessHeap(),8,size);
+    if(!buf->data)return 0;
+    buf->id=0;
+    if(!brisa_unpack(data,n,buf->data,size))return 0;
+    buf->id=id;
+    return buf->data;
 }
 static void bitmap(H dc,Rect box,const void *bits,int width,int height,int depth){
     DibHeader h={.size=40,.w=width,.h=-height,.planes=1,.bits=depth};

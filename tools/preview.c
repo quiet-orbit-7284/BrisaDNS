@@ -74,13 +74,20 @@ int DrawTextW(H dc,Str s,int n,Rect *r,U flags){
     return h;
 }
 static byte resources[3][2104704];
-H FindResourceW(H m,Str id,Str type){return (H)id;}
-U SizeofResource(H h,H r){return (Q)r==203?IC_COUNT*4096:2104704;}
-H LoadResource(H m,H res){
-    int i=(Q)res-201;const char *files[]={"src/dia.bin","src/noite.bin","src/glyphs.bin"};
-    FILE *f=fopen(files[i],"rb");assert(f);
-    assert(fread(resources[i],1,sizeof resources[i],f)==SizeofResource(m,res));fclose(f);return resources[i];
+static U sizes[3];
+H FindResourceW(H m,Str id,Str type){
+    int i=(Q)id-201;
+    const char *files[]={"build/dia.brc","build/noite.brc","build/glyphs.brc"};
+    assert(i>=0 && i<3);
+    if(!sizes[i]){
+        FILE *f=fopen(files[i],"rb");assert(f);
+        sizes[i]=fread(resources[i],1,sizeof resources[i],f);
+        assert(sizes[i] && feof(f));fclose(f);
+    }
+    return (H)id;
 }
+U SizeofResource(H h,H r){return sizes[(Q)r-201];}
+H LoadResource(H m,H res){return resources[(Q)res-201];}
 H LockResource(H h){return h;}
 int SetStretchBltMode(H dc,int m){return 1;}
 int SetBrushOrgEx(H dc,int x,int y,Point *old){return 1;}
@@ -119,8 +126,13 @@ int IsWindowVisible(H h){return ui[(Q)h].visible;}
 H GetFocus(void){return 0;}
 U GetFileAttributesW(Str p){return 0x80;}
 int RegGetValueW(H h,Str sub,Str key,U mask,U *type,H out,U *sz){return 2;}
-H HeapAlloc(H h,U a,Q b){return 0;}
+// stdlib.h também declara o select do Linux, incompatível com a ABI do Winsock.
+H HeapAlloc(H h,U a,Q b){return __builtin_calloc(1,b);}
+int HeapFree(H h,U a,H p){__builtin_free(p);return 1;}
 H GetProcessHeap(void){return 0;}
+// A prévia usa os adaptadores de demonstração. Nunca enumera placas reais.
+U GetAdaptersAddresses(U family,U flags,void *reserved,Adapter *data,U *size){return 232;}
+U ConvertInterfaceLuidToGuid(const Q *luid,Guid *guid){return 1168;}
 void AcquireSRWLockExclusive(void *x){}
 void ReleaseSRWLockExclusive(void *x){}
 int MoveWindow(H h,int x,int y,int w,int b,int f){return 1;}
@@ -196,5 +208,9 @@ int main(void){
         for(int i=0;i<COUNT(font);i++)font[i]=make_font(i);
         render(0,j,j?"build/large.png":"build/small.png");
     }
+    release_pixels();
+    assert(!scenery.data && !glyphBuffer.data);
+    assert(pixels(201,1624*432*3) && pixels(203,IC_COUNT*4096));
+    release_pixels();
     printf("Layout reviewed: 8 pages, two themes, %d overflow warnings.\n",overflows);
 }

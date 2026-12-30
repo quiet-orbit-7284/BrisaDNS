@@ -10,15 +10,29 @@ assert b[:2]==b'MZ' and b[pe:pe+4]==b'PE\0\0'
 cpu,n=v('HH',pe+4)
 opt=pe+24
 assert cpu==0x8664 and v('H',opt)==(523,) and v('HH',opt+68)==(2,352)
+align,raw_align=v('II',opt+32)
+assert (align,raw_align)==(4096,512)
+headers=u(opt+60)
+assert headers>=opt+240+n*40 and headers%raw_align==0
+assert 1<=n<=96 and u(opt+56)%align==0
+expected=(headers+align-1)//align*align
 sections=[]
+executable=False
+print('PE32+ image:',sys.argv[1],hex(u(opt+56)), 'entry',hex(u(opt+16)))
 for i in range(n):
     a=opt+240+i*40
     name,size,rva,length,start=v('8sIIII',a)
     flags=u(a+36)
+    print('  ',name.rstrip(b'\0'),hex(rva),hex(size),hex(start),hex(length),hex(flags))
+    assert rva==expected and size>0
+    assert not length or (start>=headers and start%raw_align==0 and length%raw_align==0)
+    expected=rva+((max(size,length)+align-1)//align)*align
+    if rva<=u(opt+16)<rva+min(size,length):executable=bool(flags&0x20000000)
     assert flags&0xa0000000 != 0xa0000000
     assert start+length<=len(b) and rva+size<=u(opt+56)
     assert all(rva>=prev+sz for prev,sz,_,_ in sections)
     sections.append((rva,size,start,length))
+assert expected==u(opt+56) and executable
 def offset(rva):
     for pos,size,start,length in sections:
         if pos<=rva<pos+min(size,length):return start+rva-pos
@@ -62,8 +76,11 @@ def payload(kind,num):
 if setup:assert payload(10,101)==Path(sys.argv[1]).with_name("BrisaDNS.exe").read_bytes()
 assert len(payload(3,1))>1024
 if not setup:
-    assert len(payload(10,201))==len(payload(10,202))==1624*432*3
-    assert payload(10,201)!=payload(10,202) and len(payload(10,203))==31*64*64
+    for i,name in enumerate(('dia','noite','glyphs'),201):
+        packed=payload(10,i)
+        assert packed==Path(sys.argv[1]).with_name(name+'.brc').read_bytes()
+        assert 0<len(packed)<(31*64*64 if i==203 else 1624*432*3)
+    assert payload(10,201)!=payload(10,202)
     assert 'StretchDIBits' in dlls['GDI32.dll'] and 'SetWindowSubclass' in dlls['COMCTL32.dll']
     assert 'Shell_NotifyIconW' in dlls['SHELL32.dll']
     assert {'GetComputerNameExW','WideCharToMultiByte','MultiByteToWideChar'}<=set(dlls['KERNEL32.dll'])
