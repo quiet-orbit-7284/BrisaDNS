@@ -9,8 +9,13 @@ mkdir -p "$dest"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,gen,dex,test}
-javac -encoding UTF-8 -d "$tmp/test" src/io/github/brisadns/android/Dns.java tests/DnsTest.java
+javac -encoding UTF-8 -d "$tmp/test" src/io/github/brisadns/android/Dns.java tests/DnsTest.java tests/TlsTest.java
 java -ea -cp "$tmp/test" io.github.brisadns.android.DnsTest
+keytool -genkeypair -alias teste -keystore "$tmp/test.p12" -storepass apenasTeste \
+    -storetype PKCS12 -keyalg RSA -validity 1 -dname CN=dns.example -ext SAN=dns:dns.example
+java -ea -Djavax.net.ssl.keyStore="$tmp/test.p12" -Djavax.net.ssl.keyStorePassword=apenasTeste \
+    -Djavax.net.ssl.trustStore="$tmp/test.p12" -Djavax.net.ssl.trustStorePassword=apenasTeste \
+    -cp "$tmp/test" io.github.brisadns.android.TlsTest
 "$bt/aapt2" compile --dir res -o "$tmp/res.zip"
 "$bt/aapt2" link --manifest AndroidManifest.xml -I "$api" --java "$tmp/gen" -o "$tmp/base.apk" "$tmp/res.zip"
 javac -encoding UTF-8 --release 8 -classpath "$api" -d "$tmp/classes" $(find src "$tmp/gen" -name '*.java' | sort)

@@ -4,7 +4,16 @@ export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDR
 image="system-images;android-35;google_apis;x86_64"
 sdkmanager --install 'emulator' 'platform-tools' "$image" >/dev/null
 if [[ ! -w /dev/kvm ]]; then sudo chown "$(id -u)" /dev/kvm; fi
+export ANDROID_USER_HOME="$HOME/.android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 echo no | avdmanager create avd --force -n brisa -k "$image" --device pixel_5
+if [[ ! -f "$ANDROID_AVD_HOME/brisa.ini" ]]; then
+    avd=$(find "$HOME" -name brisa.ini -print -quit)
+    test -n "$avd"
+    export ANDROID_AVD_HOME="$(dirname "$avd")"
+fi
+emulator -list-avds
 emulator -avd brisa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back none -camera-front none -cores 2 -memory 2500 > build/emulator.log 2>&1 &
 pid=$!
 trap 'adb emu kill >/dev/null 2>&1 || true; tail -n 8 build/emulator.log' EXIT
@@ -21,10 +30,4 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb install build/BrisaDNS-Android-0.1.0-beta.apk
 adb shell pm grant io.github.brisadns.android android.permission.POST_NOTIFICATIONS
-adb shell am start -W -n io.github.brisadns.android/.MainActivity
-sleep 2
-adb shell uiautomator dump /sdcard/ui.xml
-adb exec-out cat /sdcard/ui.xml > build/ui.xml
-python3 -c 'import xml.etree.ElementTree as e; print([n.get("text") for n in e.parse("build/ui.xml").iter() if n.get("text")])'
-adb logcat -d -s AndroidRuntime:E | tail -n 20
-grep -q 'Configurar DNS privado' build/ui.xml
+python3 tests/aparelho.py

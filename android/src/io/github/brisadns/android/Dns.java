@@ -119,14 +119,14 @@ final class Dns {
                     out.writeShort(q.length); out.write(q); out.flush();
                     DataInputStream in=new DataInputStream(tls.getInputStream());
                     int n=in.readUnsignedShort();
-                    if(n<17) throw new IOException();
+                    if(n<17) throw new ProtocolException();
                     byte[] answer=new byte[n];
                     in.readFully(answer);
-                    if (!matches(q,answer)) throw new IOException("Pergunta diferente");
+                    if (!matches(q,answer)) throw new ProtocolException("Pergunta diferente");
                     return answer;
                 } catch (IOException e) {
                     reset();
-                    if (!cached || tries>0 || closed) throw e;
+                    if (!cached || tries>0 || closed || e instanceof ProtocolException) throw e;
                 }
             }
         }

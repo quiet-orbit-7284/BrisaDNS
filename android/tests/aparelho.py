@@ -1,0 +1,107 @@
+"""Exercita controles somente no Android virtual e descartável do CI."""
+import re
+import subprocess as sp
+import time
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+app = "io.github.brisadns.android"
+def adb(*args, **kwargs):
+    return sp.check_output(["adb", *map(str,args)], timeout=30, text=True, **kwargs).strip()
+def shell(*args):
+    return adb("shell",*args)
+def launch():
+    shell("am","start","-W","-n",app+"/.MainActivity")
+    time.sleep(.8)
+def ui():
+    for _ in range(4):
+        try:
+            shell("uiautomator","dump","/sdcard/ui.xml")
+            return list(ET.fromstring(adb("exec-out","cat","/sdcard/ui.xml")).iter("node"))
+        except (ET.ParseError, sp.CalledProcessError):
+            time.sleep(.8)
+    raise RuntimeError("Não foi possível abrir a árvore da interface")
+def find(label,swipes=0):
+    for attempt in range(swipes+1):
+        nodes=ui()
+        for n in nodes:
+            if n.get("text")==label or n.get("resource-id")==label:
+                return n
+        if attempt < swipes:
+            shell("input","swipe",520,1660,520,580,400)
+            time.sleep(.35)
+    raise AssertionError((label,[n.get("text") for n in nodes if n.get("text")]))
+def tap(label,swipes=0):
+    node=find(label,swipes)
+    l,t,r,b=map(int,re.findall(r"\d+",node.get("bounds")))
+    shell("input","tap",(l+r)//2,(t+b)//2)
+    time.sleep(.5)
+def active(component):
+    return "isForeground=true" in shell("dumpsys","activity","services",app+"/."+component)
+def frozen():
+    assert not active("LocalDns")
+def boot():
+    adb("reboot")
+    time.sleep(3)
+    sp.run(["adb","wait-for-device"],check=True,timeout=90)
+    for _ in range(80):
+        if shell("getprop","sys.boot_completed")=="1":break
+        time.sleep(2)
+    shell("input","keyevent",82)
+    time.sleep(5)
+def run():
+    assert shell("getprop","ro.kernel.qemu")=="1"
+    launch()
+    find("Configurar DNS privado")
+    tap("Servidores")
+    tap("Quad9")
+    tap("Voltar")
+    find("dns.quad9.net")
+    tap("Configurar DNS privado")
+    tap("Copiar e abrir")
+    assert app+"/.MainActivity" not in shell("dumpsys","window","windows").split("mCurrentFocus=")[-1][:160]
+    shell("input","keyevent",4)
+    launch()
+    find("Quad9")
+    print("Seleção, persistência e abertura das configurações aprovadas.",flush=True)
+    tap("Monitorar em segundo plano",1)
+    time.sleep(2)
+    assert active("Monitor")
+    frozen()
+    tap("Ajustes")
+    tap("Início automático")
+    assert find("Início automático").get("checked")=="true"
+    tap("Pedir uso irrestrito",1)
+    time.sleep(1)
+    assert "io.github.brisadns.android/.MainActivity" not in shell("dumpsys","activity","activities").split("mResumedActivity:")[-1][:120]
+    shell("input","keyevent",4)
+    shell("input","keyevent",3)
+    assert active("Monitor")
+    print("Bateria e monitor em segundo plano aprovados.",flush=True)
+    boot()
+    assert active("Monitor")
+    frozen()
+    launch()
+    find("Quad9")
+    tap("Parar monitor",1)
+    assert not active("Monitor")
+    print("Reinício real do emulador com retomada do monitor aprovado.",flush=True)
+    tap("DNS local")
+    tap("Ligar DNS local",1)
+    tap("Continuar")
+    time.sleep(1)
+    tap("android:id/button1")
+    time.sleep(2)
+    assert active("LocalDns")
+    find("DNS local ativo")
+    assert "192.0.2.53" in shell("dumpsys","connectivity")
+    print("Consentimento, serviço local e rota DNS verificados.",flush=True)
+    tap("Desligar DNS local",1)
+    time.sleep(1)
+    frozen()
+    assert not active("Monitor")
+    print("Parada do serviço local aprovada.",flush=True)
+try:
+    run()
+finally:
+    print(shell("logcat","-d","-s","AndroidRuntime:E")[-1100:])
