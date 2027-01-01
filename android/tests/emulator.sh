@@ -28,6 +28,8 @@ adb shell input keyevent 82
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
+bash tests/vpn/build.sh
+adb install build/lab.apk
 adb install build/BrisaDNS-Android-0.1.0-beta.apk
 adb shell pm grant io.github.brisadns.android android.permission.POST_NOTIFICATIONS
 python3 tests/aparelho.py
