@@ -1,7 +1,7 @@
 name: Brisa DNS para Android
 on:
   push:
-    branches: [android-0.1, main]
+    branches: [android-0.2, main]
     paths: ['android/**', '.github/workflows/android.yml']
   pull_request:
     branches: [main]
@@ -47,7 +47,7 @@ jobs:
           name: brisa-android
           if-no-files-found: error
           path: |
-            android/build/BrisaDNS-Android-0.1.0-beta.apk
+            android/build/BrisaDNS-Android-0.2.0-beta.apk
             android/build/SHA256.txt
             android/build/assinatura.txt
             android/build/NOTAS.md
@@ -70,8 +70,8 @@ jobs:
         run: |
           set -eu
           sha256sum -c SHA256.txt
-          if gh release view android-v0.1.0-beta >/dev/null 2>&1; then exit 0; fi
+          if gh release view android-v0.2.0-beta >/dev/null 2>&1; then exit 0; fi
           test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          gh release create android-v0.1.0-beta --target "$GITHUB_SHA" --prerelease \
-            --title 'Brisa DNS para Android 0.1.0 beta' --notes-file NOTAS.md \
-            BrisaDNS-Android-0.1.0-beta.apk SHA256.txt assinatura.txt
+          gh release create android-v0.2.0-beta --target "$GITHUB_SHA" --prerelease \
+            --title 'Brisa DNS para Android 0.2.0 beta' --notes-file NOTAS.md \
+            BrisaDNS-Android-0.2.0-beta.apk SHA256.txt assinatura.txt
