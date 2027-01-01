@@ -24,6 +24,7 @@ public final class MainActivity extends Activity {
     private SharedPreferences prefs;
     private boolean dark,asking;
     private PrivateDns privateDns;
+    private PhoneGrant phone;
     private AlertDialog pending;
     private TextView systemDns;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -38,6 +39,14 @@ public final class MainActivity extends Activity {
         super.onCreate(saved);
         prefs=State.prefs(this);
         privateDns=new PrivateDns(this);
+        phone=new PhoneGrant(this,privateDns,new PhoneGrant.Screen(){
+            public void refresh(){if(page==3)drawPage();}
+            public void completed(String detail){
+                if(!privateDns.granted())prefs.edit().putBoolean(PrivateDns.ENABLED,false).apply();
+                drawPage();
+                message(detail);
+            }
+        });
         dark=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         bg=dark?0xff101d26:0xfff2f7f6;
         paper=dark?0xff192c37:Color.WHITE;
@@ -65,16 +74,19 @@ public final class MainActivity extends Activity {
     @Override public void onResume(){super.onResume();handler.removeCallbacks(ticker);
         boolean revoked=prefs.getBoolean(PrivateDns.ENABLED,false) && !privateDns.enabled();
         if(revoked) prefs.edit().putBoolean(PrivateDns.ENABLED,false).apply();
-        if(page==2||revoked)drawPage();
+        phone.resume();
+        if(page==2||page==3||revoked)drawPage();
         ticker.run();}
     @Override public void onPause(){
+        phone.pause();
         cancelChange();
         handler.removeCallbacks(ticker);super.onPause();
     }
     @Override public void onDestroy(){
+        phone.close();
         generation++;tests.shutdownNow();handler.removeCallbacksAndMessages(null);super.onDestroy();
     }
-    @Override public void onBackPressed(){if(page>0)go(0);else super.onBackPressed();}
+    @Override public void onBackPressed(){if(page==3)go(2);else if(page>0)go(0);else super.onBackPressed();}
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);go(0);}
 
     private int dp(int n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -128,7 +140,7 @@ public final class MainActivity extends Activity {
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.brisa);
         top.addView(mark,dp(34),dp(34));space(top,10);
         weight(top,txt("Brisa DNS",21,ink,true));
-        TextView version=txt("0.2  BETA",11,accent,true);
+        TextView version=txt("0.3  BETA",11,accent,true);
         version.setLetterSpacing(.06f);version.setBackground(shape(faint,12,0));pad(version,10,6);
         top.addView(version);root.addView(top,-1,-2);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
@@ -147,7 +159,7 @@ public final class MainActivity extends Activity {
             tap(t,()->go(n));weight(nav,t);
         }
         root.addView(nav,-1,-2);
-        if(page==0)home();else if(page==1)servers();else options();
+        if(page==0)home();else if(page==1)servers();else if(page==3)phonePage();else options();
         update();
     }
 
@@ -370,6 +382,7 @@ public final class MainActivity extends Activity {
         boolean granted=privateDns.granted();
         boolean managed=privateDns.managed();
         boolean enabled=privateDns.enabled();
+        boolean byPhone=PhoneGrant.supported(this);
         Switch auto=new Switch(this);
         auto.setText("Troca automática");
         auto.setTextSize(16);
@@ -380,9 +393,9 @@ public final class MainActivity extends Activity {
         auto.setEnabled(!managed);
         card.addView(auto,-1,-2);
         String note=managed ? "Indisponível neste perfil ou por política do administrador." :
-            !granted ? "Requer autorização pelo computador. Sem ela, a troca continua manual." :
+            !granted ? (byPhone?"Autorize pelo celular com o Shizuku ou use ADB no computador. Sem permissão, a troca é manual.":"Use ADB no computador ou continue com a troca manual.") :
             enabled ? "Em Com VPN, toque no servidor para testar e aplicar. O Brisa não inicia outro túnel." :
-            "Permissão ADB presente. Ative para aplicar o servidor escolhido no modo Com VPN.";
+            "Permissão concedida. Ative para aplicar o servidor escolhido no modo Com VPN.";
         card.addView(txt(note,14,muted,false));
         auto.setOnClickListener(v->{
             auto.setChecked(enabled);
@@ -390,25 +403,113 @@ public final class MainActivity extends Activity {
                 prefs.edit().putBoolean(PrivateDns.ENABLED,false).apply();
                 drawPage();
                 toast("Troca desligada. O DNS atual foi mantido.");
-            }else if(!privateDns.granted()) adbHelp();
+            }else if(!privateDns.granted()) showAuthorization();
             else new AlertDialog.Builder(this).setTitle("Ativar troca automática?")
-                .setMessage("Ao escolher um servidor em Com VPN, o Brisa testará o acesso por TLS e poderá mudar o DNS privado do aparelho em todas as redes. A VPN continua no controle do túnel e pode impor seu próprio DNS.\n\nA permissão ADB é ampla. O Brisa só grava o modo e o nome do DNS privado. Desligar a opção não revoga a permissão.")
+                .setMessage("Ao escolher um servidor em Com VPN, o Brisa testará o acesso por TLS e poderá mudar o DNS privado do aparelho em todas as redes. A VPN continua no controle do túnel e pode impor seu próprio DNS.\n\nA permissão do Android é ampla. O Brisa só grava o modo e o nome do DNS privado. Desligar a opção não revoga a permissão.")
                 .setPositiveButton("Ativar",(d,w)->{
                     if(privateDns.granted()&&!privateDns.managed()){
                         prefs.edit().putBoolean(PrivateDns.ENABLED,true).apply();
                         drawPage();
-                    }else adbHelp();
+                    }else showAuthorization();
                 }).setNegativeButton("Cancelar",null).show();
         });
         if(!managed){
             gap(card,11);
-            card.addView(action(granted?"Ver autorização ADB":"Como autorizar",false,this::adbHelp),-1,-2);
+            if(byPhone)card.addView(action(granted?"Permissão pelo celular":"Autorizar pelo celular",!granted,this::showAuthorization),-1,-2);
+            else card.addView(action(granted?"Ver autorização ADB":"Como autorizar",false,this::adbHelp),-1,-2);
         }
         if(privateDns.saved()){
             gap(card,10);
             card.addView(action("Restaurar DNS anterior",false,this::confirmRestore),-1,-2);
         }
     }
+    private void showAuthorization(){
+        if(PhoneGrant.supported(this) && !privateDns.managed())go(3);
+        else adbHelp();
+    }
+
+    private void phonePage(){
+        PhoneGrant.Status state=phone.status();
+        boolean granted=privateDns.granted();
+        heading("Autorização pelo celular","Android 11 ou superior · sem computador e sem root");
+        LinearLayout progress=card();
+        if(granted) {
+            label(progress,"Permissão concedida","Você já pode ativar a Troca automática em Ajustes. O Shizuku só é necessário para conceder ou revogar a permissão.");
+            gap(progress,12);
+            progress.addView(action("Voltar aos ajustes",true,()->go(2)),-1,-2);
+            gap(progress,16);
+        }
+        switch(state) {
+            case MISSING:
+                label(progress,"1. Instale o Shizuku","Use a versão oficial do Shizuku para autorizar o Brisa pelo próprio aparelho. Volte aqui depois da instalação.");
+                gap(progress,12);
+                progress.addView(action("Baixar Shizuku",true,()->open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/download/")))),-1,-2);
+                break;
+            case STOPPED:
+                label(progress,"Shizuku instalado","Inicie o Shizuku por depuração sem fio. Depois, volte ao Brisa e confira a conexão.");
+                break;
+            case UNTRUSTED:
+                label(progress,"Assinatura não reconhecida","O aplicativo instalado tem uma assinatura diferente da versão verificada. O Brisa não solicitará acesso.");
+                break;
+            case WRONG_MODE:
+                label(progress,"Use a depuração sem fio","Esta opção aceita o Shizuku 13 ou superior em modo de depuração. O modo root não é usado.");
+                break;
+            case UNSUPPORTED:
+                label(progress,"Indisponível neste perfil","Use a configuração manual ou verifique as políticas do aparelho.");
+                break;
+            case READY:
+                label(progress,"Shizuku conectado",granted ?
+                    "Para retirar a permissão, restaure primeiro o DNS anterior se desejar. O Android pode fechar o Brisa ao revogar." :
+                    "Confira a autorização abaixo e aceite o pedido do Shizuku. A permissão permite alterar configurações sensíveis do aparelho.");
+                gap(progress,12);
+                if(phone.busy())progress.addView(txt("Aguardando autorização…",15,accent,true));
+                else {
+                    TextView change=action(granted?"Revogar pelo celular":"Autorizar o Brisa",!granted,
+                        ()->confirmPhone(!granted));
+                    change.setFilterTouchesWhenObscured(true);
+                    progress.addView(change,-1,-2);
+                }
+                break;
+        }
+        if(state==PhoneGrant.Status.STOPPED || state==PhoneGrant.Status.READY || state==PhoneGrant.Status.WRONG_MODE) {
+            gap(progress,11);
+            progress.addView(action("Abrir Shizuku",false,()->{
+                Intent i=getPackageManager().getLaunchIntentForPackage(PhoneGrant.MANAGER);
+                if(i==null||!open(i))message("Abra o Shizuku pela lista de aplicativos.");
+            }),-1,-2);
+        }
+        if(!phone.busy() && state!=PhoneGrant.Status.READY){
+            gap(progress,11);
+            progress.addView(action("Verificar conexão",false,this::drawPage),-1,-2);
+        }
+        if(state!=PhoneGrant.Status.READY){
+            LinearLayout steps=card();
+            label(steps,"Parear por Wi-Fi","1. Conecte-se a uma rede Wi-Fi de confiança. Ative as Opções do desenvolvedor e a Depuração sem fio no Android.\n\n2. No Shizuku, permita notificações e toque em Pareamento. Nas opções de Depuração sem fio, escolha Parear dispositivo com código.\n\n3. Digite o código somente na notificação do Shizuku. Volte ao Shizuku, toque em Iniciar e retorne ao Brisa.");
+            gap(steps,12);
+            steps.addView(action("Opções do desenvolvedor",false,()->{
+                if(!open(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)))
+                    open(new Intent(Settings.ACTION_SETTINGS));
+            }),-1,-2);
+        }
+        LinearLayout safety=card();
+        label(safety,"Depois de autorizar","Desligue a depuração sem fio e retire o Brisa dos aplicativos autorizados no Shizuku. A permissão de configurações do Android é separada e continua válida. Para removê-la pelo celular, inicie o Shizuku de novo e use Revogar pelo celular.");
+        gap(safety,12);
+        safety.addView(action("Instruções do Shizuku",false,()->open(new Intent(Intent.ACTION_VIEW,Uri.parse("https://shizuku.rikka.app/guide/setup/")))),-1,-2);
+        gap(safety,10);
+        safety.addView(action("Usar o computador",false,this::adbHelp),-1,-2);
+    }
+
+    private void confirmPhone(boolean grant){
+        AlertDialog d=new AlertDialog.Builder(this)
+            .setTitle(grant?"Conceder permissão ao Brisa?":"Revogar permissão do Brisa?")
+            .setMessage(grant ?
+                "O Shizuku concede acesso amplo de depuração. O Brisa só o usa para pedir WRITE_SECURE_SETTINGS para si mesmo. Essa permissão é ampla e fica ativa no Android até ser retirada. O Brisa só grava o modo e o nome do DNS privado.\n\nA troca automática permanece desligada até você ativá-la." :
+                "A revogação não restaura o DNS anterior. O Android poderá fechar o app. Após a revogação, desative a depuração sem fio e retire também o acesso ao Shizuku.")
+            .setNegativeButton("Cancelar",null)
+            .setPositiveButton(grant?"Continuar":"Revogar",(dialog,w)->phone.request(grant)).show();
+        d.getButton(DialogInterface.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+    }
+
     private void adbHelp(){
         boolean granted=privateDns.granted();
         String command="adb shell pm "+(granted?"revoke ":"grant ")+getPackageName()+" "+PrivateDns.PERMISSION;
@@ -428,7 +529,7 @@ public final class MainActivity extends Activity {
     }
     private void confirmRestore(){
         if(State.local(this)||LocalDns.alive){message("Volte ao modo Com VPN antes de restaurar.");return;}
-        if(!privateDns.granted()){adbHelp();return;}
+        if(!privateDns.granted()){showAuthorization();return;}
         new AlertDialog.Builder(this).setTitle("Restaurar o DNS anterior?")
             .setMessage("O Brisa tentará recuperar a configuração que estava no Android antes da primeira troca. O túnel da VPN não será alterado.")
             .setPositiveButton("Restaurar",(d,w)->{

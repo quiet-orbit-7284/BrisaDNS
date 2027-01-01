@@ -30,7 +30,14 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 bash tests/vpn/build.sh
 adb install --no-incremental build/lab.apk
-adb install build/BrisaDNS-Android-0.2.0-beta.apk
+# Só no emulador de testes. O gerenciador não faz parte do APK do Brisa.
+test "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1
+curl -fsSL --retry 3 --proto '=https' "https://github.com/RikkaApps/Shizuku/releases/download/v13.6.0/shizuku-v13.6.0.r1086.2650830c-release.apk" -o build/shizuku.apk
+echo '6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f  build/shizuku.apk' | sha256sum -c -
+"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs build/shizuku.apk > build/manager.txt
+grep -F 'certificate SHA-256 digest: 268b5590e868fb08bae7e0ac413564cd1ff88f5ccff74af9dbd0dc918e30db30' build/manager.txt
+adb install --no-incremental build/shizuku.apk
+adb install build/BrisaDNS-Android-0.3.0-beta.apk
 adb shell pm grant io.github.brisadns.android android.permission.POST_NOTIFICATIONS
 for port in 853 443; do
     if timeout 5 openssl s_client -connect "dns.quad9.net:$port" -servername dns.quad9.net -brief </dev/null; then

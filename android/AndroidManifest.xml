@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.brisadns.android" android:versionCode="2" android:versionName="0.2.0-beta">
+    package="io.github.brisadns.android" android:versionCode="3" android:versionName="0.3.0-beta">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
-    <!-- Opcional, somente para quem conceder via ADB e ligar a troca no aplicativo. -->
+    <!-- Opcional, somente para quem conceder via Shizuku ou ADB e ligar a troca no aplicativo. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -11,8 +11,14 @@
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23"/>
+    <queries><package android:name="moe.shizuku.privileged.api"/></queries>
     <application android:label="Brisa DNS" android:icon="@drawable/brisa" android:theme="@style/Brisa"
         android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true">
+        <meta-data android:name="moe.shizuku.client.V3_SUPPORT" android:value="true"/>
+        <provider android:name=".WirelessProvider" android:authorities="io.github.brisadns.android.shizuku"
+            android:exported="true" android:multiprocess="false" android:enabled="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL"/>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

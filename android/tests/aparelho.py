@@ -142,20 +142,73 @@ def verify_pair(expected,lab):
     frozen()
     print("DNS global e VPN de laboratório verificados",expected,flush=True)
 
-def automatic(lab):
+manager="moe.shizuku.privileged.api"
+
+def granted():
+    return "android.permission.WRITE_SECURE_SETTINGS: granted=true" in shell("dumpsys","package",app)
+
+def start_manager():
+    # Inicia o Shizuku oficial no emulador pelo procedimento ADB documentado.
+    # O teste não simula o pareamento Wi-Fi. A autorização vem da interface do Brisa.
     assert shell("getprop","ro.kernel.qemu")=="1"
-    permission="android.permission.WRITE_SECURE_SETTINGS"
-    initial=dns_pair()
-    print("DNS original do emulador",initial,flush=True)
-    tap("Ajustes")
-    tap("Troca automática")
-    find("Autorizar pelo computador")
-    tap("Fechar")
-    assert find("Troca automática").get("checked")=="false"
-    assert dns_pair()==initial
-    shell("pm","grant",app,permission)
+    assert shell("id","-u")=="2000"
+    component=shell("cmd","package","resolve-activity","--brief","-a","android.intent.action.MAIN","-c","android.intent.category.LAUNCHER","-p",manager).splitlines()[-1]
+    assert component.startswith(manager+"/"),component
+    shell("am","start","-W","-n",component)
+    path=Path(shell("pm","path",manager).splitlines()[0].removeprefix("package:"))
+    print(shell(str(path.parent)+"/lib/*/libshizuku.so"),flush=True)
+    time.sleep(3)
     shell("am","force-stop",app)
     launch()
+    tap("Ajustes")
+
+def phone():
+    assert not granted()
+    initial=dns_pair()
+    launch()
+    tap("Ajustes")
+    tap("Troca automática")
+    find("Shizuku instalado")
+    start_manager()
+    tap("Autorizar pelo celular",1)
+    find("Shizuku conectado")
+    tap("Autorizar o Brisa")
+    tap("Cancelar")
+    assert not granted() and dns_pair()==initial
+    tap("Autorizar o Brisa")
+    tap("Continuar")
+    assert find("Allow all the time").get("package")==manager
+    tap("Allow all the time")
+    time.sleep(3)
+    tap("Entendi")
+    find("Permissão concedida")
+    assert granted() and dns_pair()==initial
+    tap("Voltar aos ajustes")
+    assert find("Troca automática").get("checked")=="false"
+    print("Concessão pelo Shizuku verificada, sem ativar ou trocar o DNS.",flush=True)
+    shell("am","force-stop",app)
+
+def revoke():
+    assert granted()
+    initial=dns_pair()
+    start_manager()
+    tap("Permissão pelo celular",1)
+    tap("Revogar pelo celular",1)
+    tap("Revogar")
+    time.sleep(4)
+    assert not granted() and dns_pair()==initial
+    shell("am","force-stop",app)
+    launch()
+    tap("Ajustes")
+    assert find("Troca automática").get("checked")=="false"
+    print("Revogação pelo Shizuku e retorno ao modo manual após revogação aprovados.",flush=True)
+
+def automatic(lab):
+    assert shell("getprop","ro.kernel.qemu")=="1"
+    assert granted(), "A autorização não persistiu no reinício"
+    print("Permissão mantida após reiniciar, sem iniciar o Shizuku.",flush=True)
+    initial=dns_pair()
+    print("DNS original do emulador",initial,flush=True)
     tap("Ajustes")
     assert find("Troca automática").get("checked")=="false"
     tap("Troca automática")
@@ -172,13 +225,8 @@ def automatic(lab):
     tap("Restaurar DNS anterior",1)
     tap("Restaurar")
     verify_pair(initial,lab)
-    shell("pm","revoke",app,permission)
-    time.sleep(1)
-    launch()
-    tap("Ajustes")
-    assert find("Troca automática").get("checked")=="false"
-    assert dns_pair()==initial
-    print("Restauração da configuração original e retorno ao modo manual após revogação aprovados.",flush=True)
+    print("Restauração da configuração original aprovada.",flush=True)
+    revoke()
 
 def local():
     shell("am","force-stop","io.github.brisadns.lab")
@@ -213,7 +261,7 @@ def local():
 import traceback
 failures=[]
 assert shell("getprop","ro.kernel.qemu")=="1"
-cases=(other_vpn,) if os.getenv("GITHUB_REF")=="refs/heads/android-0.2" else (run,other_vpn,local)
+cases=(phone,) if os.getenv("GITHUB_REF")=="refs/heads/android-0.3" else (phone,run,other_vpn,local)
 for case in cases:
     try:
         case()
@@ -222,6 +270,8 @@ for case in cases:
         traceback.print_exc()
         print("Estado da tela",[(n.get("text"),n.get("resource-id")) for n in ui() if n.get("text")], flush=True)
         print(shell("dumpsys","activity","services",app)[:800],flush=True)
+        print("\n".join(line for line in shell("logcat","-d").splitlines() if re.search("shizuku|DnsPermission|AndroidRuntime",line,re.I))[-2600:],flush=True)
+        if case==phone: break
         shell("input","keyevent",3)
 print(shell("logcat","-d","-s","AndroidRuntime:E","BrisaDNS:W")[-1100:])
 if failures:

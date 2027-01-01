@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Informe ANDROID_HOME}}
 bt="$sdk/build-tools/35.0.0"
-path=build/BrisaDNS-Android-0.2.0-beta.apk
+path=build/BrisaDNS-Android-0.3.0-beta.apk
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 umask 077
