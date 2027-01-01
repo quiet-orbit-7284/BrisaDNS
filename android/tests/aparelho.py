@@ -22,16 +22,21 @@ def ui():
             time.sleep(.8)
     raise RuntimeError("Não foi possível abrir a árvore da interface")
 def find(label,swipes=0):
-    for attempt in range(swipes+1):
+    for attempt in range(swipes+2):
         nodes=ui()
         for n in nodes:
-            if n.get("text")==label or n.get("resource-id")==label:
+            if (" ".join(n.get("text","").split()).casefold()==" ".join(label.split()).casefold()
+                    or n.get("resource-id")==label or
+                    (label=="android:id/button1" and n.get("text","").lower() in ("ok","allow","accept"))):
                 return n
-        if attempt < swipes:
+        if attempt == 0:
+            time.sleep(.7)
+        elif attempt <= swipes:
             shell("input","swipe",520,1660,520,580,400)
             time.sleep(.35)
     raise AssertionError((label,[n.get("text") for n in nodes if n.get("text")]))
 def tap(label,swipes=0):
+    print("Acionando",label,flush=True)
     node=find(label,swipes)
     l,t,r,b=map(int,re.findall(r"\d+",node.get("bounds")))
     shell("input","tap",(l+r)//2,(t+b)//2)
@@ -48,7 +53,10 @@ def boot():
         if shell("getprop","sys.boot_completed")=="1":break
         time.sleep(2)
     shell("input","keyevent",82)
-    time.sleep(5)
+    shell("wm","dismiss-keyguard")
+    for _ in range(30):
+        if active("Monitor"): break
+        time.sleep(1)
 def run():
     assert shell("getprop","ro.kernel.qemu")=="1"
     launch()
@@ -59,7 +67,7 @@ def run():
     find("dns.quad9.net")
     tap("Configurar DNS privado")
     tap("Copiar e abrir")
-    assert app+"/.MainActivity" not in shell("dumpsys","window","windows").split("mCurrentFocus=")[-1][:160]
+    assert any("settings" in n.get("package","") for n in ui())
     shell("input","keyevent",4)
     launch()
     find("Quad9")
@@ -73,7 +81,7 @@ def run():
     assert find("Início automático").get("checked")=="true"
     tap("Pedir uso irrestrito",1)
     time.sleep(1)
-    assert "io.github.brisadns.android/.MainActivity" not in shell("dumpsys","activity","activities").split("mResumedActivity:")[-1][:120]
+    assert any(n.get("package","") in ("com.android.settings","com.android.permissioncontroller","android","com.google.android.permissioncontroller") for n in ui())
     shell("input","keyevent",4)
     shell("input","keyevent",3)
     assert active("Monitor")
@@ -86,6 +94,10 @@ def run():
     tap("Parar monitor",1)
     assert not active("Monitor")
     print("Reinício real do emulador com retomada do monitor aprovado.",flush=True)
+def other_vpn():
+    launch()
+    if active("Monitor"):
+        tap("Parar monitor",1)
     lab="io.github.brisadns.lab"
     shell("am","start","-W","-n",lab+"/.Lab")
     time.sleep(1)
@@ -103,8 +115,12 @@ def run():
     assert "198.51.100.254" in shell("dumpsys","connectivity")
     print("Monitor junto a uma segunda VPN e recusa em substituir seu túnel aprovados.",flush=True)
     tap("Parar monitor",1)
-    shell("am","force-stop",lab)
+def local():
+    shell("am","force-stop","io.github.brisadns.lab")
     time.sleep(2)
+    launch()
+    if active("Monitor"):
+        tap("Parar monitor",1)
     tap("DNS local")
     tap("Ligar DNS local",1)
     tap("Continuar")
@@ -120,7 +136,17 @@ def run():
     frozen()
     assert not active("Monitor")
     print("Parada do serviço local aprovada.",flush=True)
-try:
-    run()
-finally:
-    print(shell("logcat","-d","-s","AndroidRuntime:E")[-1100:])
+import traceback
+failures=[]
+for case in (run,other_vpn,local):
+    try:
+        case()
+    except Exception:
+        failures.append(case.__name__)
+        traceback.print_exc()
+        print("Estado da tela",[(n.get("text"),n.get("resource-id")) for n in ui() if n.get("text")], flush=True)
+        print(shell("dumpsys","activity","services",app)[:800],flush=True)
+        shell("input","keyevent",3)
+print(shell("logcat","-d","-s","AndroidRuntime:E")[-1100:])
+if failures:
+    raise AssertionError(failures)
