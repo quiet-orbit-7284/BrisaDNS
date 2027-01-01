@@ -13,7 +13,7 @@ javac -encoding UTF-8 -d "$tmp/test" src/io/github/brisadns/android/Dns.java tes
 java -ea -cp "$tmp/test" io.github.brisadns.android.DnsTest
 "$bt/aapt2" compile --dir res -o "$tmp/res.zip"
 "$bt/aapt2" link --manifest AndroidManifest.xml -I "$api" --java "$tmp/gen" -o "$tmp/base.apk" "$tmp/res.zip"
-javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$api" -d "$tmp/classes" $(find src "$tmp/gen" -name '*.java' | sort)
+javac -encoding UTF-8 --release 8 -classpath "$api" -d "$tmp/classes" $(find src "$tmp/gen" -name '*.java' | sort)
 "$bt/d8" --release --min-api 28 --lib "$api" --output "$tmp/dex" $(find "$tmp/classes" -name '*.class' | sort)
 cp "$tmp/base.apk" "$tmp/out.apk"
 (cd "$tmp/dex" && zip -q -X "$tmp/out.apk" classes*.dex)
