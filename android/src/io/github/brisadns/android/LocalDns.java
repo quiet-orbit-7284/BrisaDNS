@@ -1,0 +1,147 @@
+package io.github.brisadns.android;
+
+import android.app.*;
+import android.content.Intent;
+import android.net.*;
+import android.os.*;
+import android.system.OsConstants;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+
+/** O único destino adicionado é o DNS sintético. Nunca há rota padrão neste túnel. */
+public final class LocalDns extends VpnService {
+    static volatile boolean alive;
+    static volatile boolean failed;
+    static final AtomicLong answered=new AtomicLong();
+    private final Handler ui=new Handler(Looper.getMainLooper());
+    private volatile Session current;
+
+    public int onStartCommand(Intent intent,int flags,int startId) {
+        if(!State.local(this)||!State.requested(this)) {stopSelf();return START_NOT_STICKY;}
+        String host=State.selected(this);
+        if(current!=null && current.name.equals(host)) return START_STICKY;
+        try {
+            startForeground(State.TUNNEL,State.notice(this,"Iniciando DNS local…",true));
+            if(current==null) {
+                String why=State.blocked(this);
+                if(!why.isEmpty()) {abort(why);return START_NOT_STICKY;}
+            }
+            if(prepare(this)!=null) { abort("Autorize o DNS local no Brisa.");return START_NOT_STICKY; }
+            Builder builder=new Builder().setSession("Brisa DNS").setMtu(4096).setBlocking(true)
+                .addAddress("192.0.2.1",32).addDnsServer(Dns.VIRTUAL).addRoute(Dns.VIRTUAL,32)
+                .allowFamily(OsConstants.AF_INET6).addDisallowedApplication(getPackageName())
+                .setConfigureIntent(PendingIntent.getActivity(this,2,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE));
+            if(Build.VERSION.SDK_INT>=29) builder.setMetered(false);
+            ParcelFileDescriptor tun=builder.establish();
+            if(tun==null) throw new IOException();
+            Session old=current;
+            Session fresh=new Session(host,tun);
+            current=fresh;
+            if(old!=null) old.close();
+            failed=false;alive=true;answered.set(0);
+            fresh.start();
+            show("DNS local ativo · aguardando consultas");
+            return START_STICKY;
+        } catch(Exception e) {
+            abort("Não foi possível iniciar o DNS local. Confira a autorização de VPN.");
+            return START_NOT_STICKY;
+        }
+    }
+    private void show(String info) {
+        getSystemService(NotificationManager.class).notify(State.TUNNEL,State.notice(this,info,true));
+    }
+    private void abort(String info) {
+        State.fail(this,info);
+        finish();
+        stopSelf();
+    }
+    private void finish() {
+        Session old=current; current=null; alive=false;
+        if(old!=null) old.close();
+        stopForeground(STOP_FOREGROUND_REMOVE);
+    }
+    public void onRevoke() {
+        ui.post(()->{if(current!=null) abort("O Android encerrou o DNS local. Use Com VPN para acompanhar outra VPN.");});
+    }
+    public void onDestroy(){finish();super.onDestroy();}
+
+    private final class Session {
+        final String name;
+        final ParcelFileDescriptor tun;
+        final FileOutputStream out;
+        final ThreadPoolExecutor pool=new ThreadPoolExecutor(4,4,0,TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(48),new ThreadPoolExecutor.AbortPolicy());
+        final Set<Dns.Channel> channels=Collections.newSetFromMap(new ConcurrentHashMap<>());
+        final ThreadLocal<Dns.Channel> worker=new ThreadLocal<>();
+        final AtomicLong lastNotice=new AtomicLong(-6000);
+        volatile boolean closed;
+        Session(String host,ParcelFileDescriptor fd) {
+            name=host; tun=fd;
+            out=new FileOutputStream(tun.getFileDescriptor());
+        }
+        void start(){new Thread(this::listen,"Brisa-TUN").start();}
+        void listen() {
+            FileInputStream in=new FileInputStream(tun.getFileDescriptor());
+            byte[] buffer=new byte[65535];
+            try {
+                while(!closed) {
+                    int n=in.read(buffer);
+                    if(n<0) break;
+                    byte[] q=Dns.extract(buffer,n);
+                    if(q==null) continue;
+                    byte[] header=Arrays.copyOf(buffer,28);
+                    try {pool.execute(()->resolve(header,q));}
+                    catch(RejectedExecutionException busy) {send(header,Dns.error(q,false));}
+                }
+            } catch(IOException ignored){}
+            ui.post(()->{if(current==this) abort("O túnel DNS local foi encerrado pelo Android.");});
+        }
+        void send(byte[] ip,byte[] answer) {
+            if(closed) return;
+            try {synchronized(out){if(!closed) out.write(Dns.packet(ip,answer));}}
+            catch(IOException ignored) {}
+        }
+        void resolve(byte[] ip,byte[] q) {
+            if(closed) return;
+            Dns.Channel c=worker.get();
+            if(c==null) {
+                c=new Dns.Channel(name,host->State.connect(null,host,LocalDns.this));
+                worker.set(c);channels.add(c);
+            }
+            if(closed) {c.close();return;}
+            try {
+                byte[] response=c.query(q);
+                if(closed) return;
+                send(ip,response.length<=4068 ? response : Dns.error(q,true));
+                long count=answered.incrementAndGet();
+                if(count==1 || failed) status(false);
+            } catch(IOException|RuntimeException e) {
+                c.reset(); send(ip,Dns.error(q,false));
+                if(!failed) status(true);
+            }
+        }
+        void status(boolean bad) {
+            long now=SystemClock.elapsedRealtime();
+            long last=lastNotice.get();
+            if(!lastNotice.compareAndSet(last,now)) return;
+            ui.post(()->{
+                if(current!=this) return;
+                failed=bad;
+                ui.removeCallbacks(report);
+                ui.postDelayed(report,Math.max(0,Math.min(2500,2500-(now-last))));
+            });
+        }
+        final Runnable report=()->{
+            if(current==this) show(failed ? "Falha na consulta DNS · confira o provedor" : "DNS local · respondendo por TLS");
+        };
+        void close() {
+            closed=true;
+            ui.removeCallbacks(report);
+            try {tun.close();} catch(IOException ignored) {}
+            pool.shutdownNow();
+            for(Dns.Channel channel:channels) channel.close();
+        }
+    }
+}

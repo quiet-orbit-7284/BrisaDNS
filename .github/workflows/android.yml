@@ -1,0 +1,43 @@
+name: Brisa DNS para Android
+on:
+  push:
+    branches: [android-0.1, main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  pull_request:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compilar aplicativo e testar pacotes DNS
+        working-directory: android
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -d "$ANDROID_HOME/build-tools/35.0.0" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+          bash build.sh
+      - name: Assinar versão de teste e verificar APK
+        working-directory: android
+        run: bash sign.sh --beta-temporaria
+      - name: Preparar emulador do Android
+        working-directory: android
+        run: bash tests/emulator.sh
+      - name: Conservar pacote para validação
+        uses: actions/upload-artifact@v4
+        with:
+          name: brisa-android
+          if-no-files-found: error
+          path: |
+            android/build/BrisaDNS-Android-0.1.0-beta.apk
+            android/build/SHA256.txt
+            android/build/assinatura.txt

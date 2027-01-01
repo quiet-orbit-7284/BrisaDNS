@@ -1,0 +1,7 @@
+<resources>
+    <style name="Brisa" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#64EFBB</item>
+        <item name="android:windowBackground">#101D26</item>
+    </style>
+</resources>
