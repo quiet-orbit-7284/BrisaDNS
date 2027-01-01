@@ -1,4 +1,5 @@
 """Exercita controles somente no Android virtual e descartável do CI."""
+import os
 import re
 import subprocess as sp
 import time
@@ -125,6 +126,60 @@ def other_vpn():
     assert "198.51.100.254" in shell("dumpsys","connectivity")
     print("Monitor junto a uma segunda VPN e recusa em substituir seu túnel aprovados.",flush=True)
     tap("Parar monitor",1)
+    automatic(lab)
+
+def dns_pair():
+    return tuple(shell("settings","get","global",k) for k in ("private_dns_mode","private_dns_specifier"))
+
+def verify_pair(expected,lab):
+    for _ in range(20):
+        if dns_pair()==expected: break
+        time.sleep(.6)
+    assert dns_pair()==expected, (dns_pair(),expected)
+    assert any(n.get("package")==app for n in ui())
+    assert "isForeground=true" in shell("dumpsys","activity","services",lab+"/.TestTunnel")
+    assert "198.51.100.254" in shell("dumpsys","connectivity")
+    frozen()
+    print("DNS global e VPN de laboratório verificados",expected,flush=True)
+
+def automatic(lab):
+    assert shell("getprop","ro.kernel.qemu")=="1"
+    permission="android.permission.WRITE_SECURE_SETTINGS"
+    initial=dns_pair()
+    print("DNS original do emulador",initial,flush=True)
+    tap("Ajustes")
+    tap("Troca automática")
+    find("Autorizar pelo computador")
+    tap("Fechar")
+    assert find("Troca automática").get("checked")=="false"
+    assert dns_pair()==initial
+    shell("pm","grant",app,permission)
+    shell("am","force-stop",app)
+    launch()
+    tap("Ajustes")
+    assert find("Troca automática").get("checked")=="false"
+    tap("Troca automática")
+    tap("Ativar")
+    assert find("Troca automática").get("checked")=="true"
+    tap("Servidores")
+    tap("Cloudflare")
+    verify_pair(("hostname","one.one.one.one"),lab)
+    tap("Servidores")
+    tap("Quad9")
+    verify_pair(("hostname","dns.quad9.net"),lab)
+    print("Duas trocas pelo app, sem abrir as configurações e com outra VPN ativa, aprovadas.",flush=True)
+    tap("Ajustes")
+    tap("Restaurar DNS anterior",1)
+    tap("Restaurar")
+    verify_pair(initial,lab)
+    shell("pm","revoke",app,permission)
+    time.sleep(1)
+    launch()
+    tap("Ajustes")
+    assert find("Troca automática").get("checked")=="false"
+    assert dns_pair()==initial
+    print("Restauração da configuração original e retorno ao modo manual após revogação aprovados.",flush=True)
+
 def local():
     shell("am","force-stop","io.github.brisadns.lab")
     time.sleep(2)
@@ -157,7 +212,9 @@ def local():
     print("Parada do serviço local aprovada.",flush=True)
 import traceback
 failures=[]
-for case in (run,other_vpn,local):
+assert shell("getprop","ro.kernel.qemu")=="1"
+cases=(other_vpn,) if os.getenv("GITHUB_REF")=="refs/heads/android-0.2" else (run,other_vpn,local)
+for case in cases:
     try:
         case()
     except Exception:

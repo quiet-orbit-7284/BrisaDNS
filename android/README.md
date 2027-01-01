@@ -1,6 +1,6 @@
 # Brisa DNS para Android
 
-**[Baixar APK](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/android-v0.1.0-beta/BrisaDNS-Android-0.1.0-beta.apk)** · [Versão, assinatura e SHA-256](https://github.com/quiet-orbit-7284/BrisaDNS/releases/tag/android-v0.1.0-beta) · [Notas da beta](NOTAS.md)
+**[Baixar APK](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/android-v0.2.0-beta/BrisaDNS-Android-0.2.0-beta.apk)** · [Versão, assinatura e SHA-256](https://github.com/quiet-orbit-7284/BrisaDNS/releases/tag/android-v0.2.0-beta) · [Notas da beta](NOTAS.md)
 
 Android 9 a 15 e posteriores compatíveis com aplicativos de nível 35. Interface nativa em português, escrita em Java com o SDK do Android. O instalador é o gerenciador de pacotes do próprio Android. O projeto Windows continua em Rust na raiz do repositório.
 
@@ -12,7 +12,15 @@ Android 9 a 15 e posteriores compatíveis com aplicativos de nível 35. Interfac
 | Sem VPN e com troca de DNS dentro do Brisa | DNS local | Usa a autorização de VPN do Android para encaminhar as consultas recebidas pelo túnel DNS a um único provedor por TLS. |
 | A VPN exige DNS próprio | Com VPN | Se a VPN não expuser o nome escolhido, o Brisa avisa que não conseguiu confirmar o provedor. |
 
-### Com VPN
+### Com VPN e troca automática
+
+Na beta 0.2, **Ajustes → Troca automática** aplica o servidor escolhido no DNS privado do Android. O recurso vem desligado. [Confira as instruções para habilitar, restaurar e revogar](NOTAS.md). A função usa uma permissão ampla de desenvolvimento, concedida uma vez por instalação compatível em um computador de confiança. A versão 0.1 tem outra assinatura e precisa ser desinstalada primeiro. Anote seus perfis antes de removê-la.
+
+A troca só ocorre quando você toca em um servidor ou pede para aplicar a seleção atual. O Brisa testa uma consulta TLS em `example.com` pela rede atual, confere a conexão, guarda a configuração original e verifica a gravação das chaves `private_dns_specifier` e `private_dns_mode`. Uma segunda troca entre servidores estritos preserva o modo. Se a rede mudar, a gravação falhar ou o aparelho recusar a permissão, confira o aviso do app. Uma gravação parcial aciona uma tentativa de reversão. O app não abre seu túnel local por causa de uma troca, nem escreve essas chaves no início automático.
+
+**Restaurar DNS anterior** fica em Ajustes enquanto houver uma cópia salva. Ele recupera a configuração original do sistema se o valor atual ainda corresponder ao aplicado pelo Brisa. Desativar a troca não restaura o DNS nem revoga a autorização. O modo do sistema vale em todas as redes e pode afetar outros usuários do aparelho. Mesmo com o nome correto no Android, as consultas da VPN e as de aplicativos com resolvedor próprio podem usar outro serviço.
+
+### Com VPN e configuração manual
 
 1. Abra **Servidores** e escolha um perfil. O NextDNS aceita o ID de seis caracteres ou o nome completo fornecido pelo serviço. Para um perfil pessoal do Control D ou do AdGuard, informe o nome de DNS sobre TLS em **Personalizado**.
 2. Toque em **Copiar e abrir**. Nas configurações do Android, procure **DNS privado** em Rede e internet, ou em Conexões e Mais configurações de conexão, dependendo do fabricante. Escolha a opção de nome do host, cole o valor e salve. O Android pede essa confirmação para uma aplicação comum. O endereço copiado pode conter o identificador do seu perfil.
@@ -43,15 +51,18 @@ bash build.sh
 bash sign.sh --beta-temporaria
 ```
 
-O primeiro comando roda os testes de pacotes e de TLS local, depois produz `build/unsigned.apk`. O segundo cria uma chave de teste temporária, assina, verifica o alinhamento e produz o APK e seus identificadores em `build/`. A versão pública 0.1 é uma beta com assinatura própria dessa compilação. Uma assinatura diferente requer desinstalar a versão anterior. Para assinar suas próprias atualizações com a mesma chave, guarde um arquivo PKCS12 privado com alias `brisa` e defina `BRISA_KEYSTORE` e `BRISA_STORE_PASS` antes de chamar `bash sign.sh`. Nunca coloque a chave ou a senha no Git.
+O primeiro comando roda os testes de pacotes e de TLS local, depois produz `build/unsigned.apk`. O segundo cria uma chave de teste temporária, assina, verifica o alinhamento e produz o APK e seus identificadores em `build/`. A versão pública 0.2 é uma beta com assinatura própria dessa compilação. Uma assinatura diferente requer desinstalar a versão anterior. Para assinar suas próprias atualizações com a mesma chave, guarde um arquivo PKCS12 privado com alias `brisa` e defina `BRISA_KEYSTORE` e `BRISA_STORE_PASS` antes de chamar `bash sign.sh`. Nunca coloque a chave ou a senha no Git.
 
 ## Testes
 
-O fluxo [Android](../.github/workflows/android.yml) instala o pacote em emulador Android 15. Os testes em `tests/` usam um segundo aplicativo de laboratório com uma VPN de destino reservado, sem leitura nem envio de pacotes. Esse auxiliar não faz parte do APK distribuído. O teste de bateria abre o pedido e volta sem exigir a autorização. O teste de início automático reinicia o emulador. Use o roteiro apenas em uma máquina de testes descartável.
+O fluxo [Android](../.github/workflows/android.yml) instala o pacote em emulador Android 15. Os testes em `tests/` usam um segundo aplicativo de laboratório com uma VPN de destino reservado, sem leitura nem envio de pacotes. Esse auxiliar não faz parte do APK distribuído. Os testes de troca verificam a permissão ausente, a autorização pelo ADB, o modo estrito e o nome salvo depois de duas seleções, a permanência do segundo túnel, a restauração e a revogação. O teste de bateria abre o pedido e volta sem exigir a autorização. O teste de início automático reinicia o emulador. Use o roteiro apenas em uma máquina de testes descartável.
 
 A validação em emulador não cobre as restrições de fabricantes, o comportamento de uma versão específica da X-VPN, o consumo de bateria em aparelho físico nem a ausência de vazamentos.
 
 ## Referências
+
+- [Ferramentas de plataforma para ADB](https://developer.android.com/tools/releases/platform-tools?hl=pt-br)
+- [Autorização de desenvolvimento WRITE_SECURE_SETTINGS](https://developer.android.com/reference/android/Manifest.permission#WRITE_SECURE_SETTINGS)
 
 - [VPN no Android](https://developer.android.com/develop/connectivity/vpn)
 - [DNS privado do Android](https://support.google.com/android/answer/9654714?hl=pt-BR)

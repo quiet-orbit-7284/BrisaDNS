@@ -23,6 +23,9 @@ public final class MainActivity extends Activity {
     private TextView status,summary,line,service,testResult;
     private SharedPreferences prefs;
     private boolean dark,asking;
+    private PrivateDns privateDns;
+    private AlertDialog pending;
+    private TextView systemDns;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ExecutorService tests=Executors.newSingleThreadExecutor();
     private Future<?> job;
@@ -34,6 +37,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         prefs=State.prefs(this);
+        privateDns=new PrivateDns(this);
         dark=(getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
         bg=dark?0xff101d26:0xfff2f7f6;
         paper=dark?0xff192c37:Color.WHITE;
@@ -59,8 +63,14 @@ public final class MainActivity extends Activity {
         state.putInt("page",page);super.onSaveInstanceState(state);
     }
     @Override public void onResume(){super.onResume();handler.removeCallbacks(ticker);
-        if(page==2)drawPage();ticker.run();}
-    @Override public void onPause(){handler.removeCallbacks(ticker);super.onPause();}
+        boolean revoked=prefs.getBoolean(PrivateDns.ENABLED,false) && !privateDns.enabled();
+        if(revoked) prefs.edit().putBoolean(PrivateDns.ENABLED,false).apply();
+        if(page==2||revoked)drawPage();
+        ticker.run();}
+    @Override public void onPause(){
+        cancelChange();
+        handler.removeCallbacks(ticker);super.onPause();
+    }
     @Override public void onDestroy(){
         generation++;tests.shutdownNow();handler.removeCallbacksAndMessages(null);super.onDestroy();
     }
@@ -108,6 +118,8 @@ public final class MainActivity extends Activity {
     private void jump(int next){page=next;drawPage();}
     private void go(int next){if(next!=page)jump(next);}
     private void drawPage(){
+        cancelChange();
+        systemDns=null;
         generation++;
         if(job!=null) job.cancel(true);
         root.removeAllViews();
@@ -116,7 +128,7 @@ public final class MainActivity extends Activity {
         ImageView mark=new ImageView(this);mark.setImageResource(R.drawable.brisa);
         top.addView(mark,dp(34),dp(34));space(top,10);
         weight(top,txt("Brisa DNS",21,ink,true));
-        TextView version=txt("0.1  BETA",11,accent,true);
+        TextView version=txt("0.2  BETA",11,accent,true);
         version.setLetterSpacing(.06f);version.setBackground(shape(faint,12,0));pad(version,10,6);
         top.addView(version);root.addView(top,-1,-2);
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);
@@ -170,9 +182,17 @@ public final class MainActivity extends Activity {
         serverRow.addView(action("Trocar",false,()->go(1)));
         server.addView(serverRow);gap(server,16);
         if(!State.local(this)) {
-            server.addView(action("Configurar DNS privado",true,this::configure),-1,-2);
-            gap(server,10);
-            server.addView(txt("A VPN continua em uso. Cole o endereço em DNS privado e salve no Android.",13,muted,false));
+            if(privateDns.ready()) {
+                server.addView(action("Aplicar DNS privado",true,
+                    ()->applyDns(State.index(this),State.selected(this))),-1,-2);
+                gap(server,10);
+                systemDns=txt("",13,muted,false);
+                server.addView(systemDns);
+            } else {
+                server.addView(action("Configurar DNS privado",true,this::configure),-1,-2);
+                gap(server,10);
+                server.addView(txt("Cole o endereço no Android ou ative Troca automática em Ajustes.",13,muted,false));
+            }
         } else {
             server.addView(txt("O túnel local ocupa a função de VPN do Android e encaminha apenas o DNS do sistema. Não oculta o seu IP.",14,muted,false));
         }
@@ -190,6 +210,11 @@ public final class MainActivity extends Activity {
         boolean local=State.local(this);
         boolean alive=local?LocalDns.alive:Monitor.alive;
         String info=prefs.getString(State.INFO,"");
+        if(systemDns!=null) {
+            boolean matches=privateDns.configured(State.selected(this));
+            systemDns.setText(matches ? "DNS salvo no Android. A rede ativa pode usar outra configuração." :
+                "Troca automática ligada. Escolha um provedor ou aplique o servidor desta tela.");
+        }
         String title=local ? (alive?(LocalDns.failed?"Falha no DNS":"DNS local ativo"):"DNS local parado") : s.title();
         String description=local ? (alive?(LocalDns.failed ? "Não foi possível consultar o provedor. Confira a rede e o servidor." :
                 "Consultas respondidas nesta sessão · "+LocalDns.answered.get()):"Autorize o túnel local para usar o servidor escolhido sem outra VPN.") : s.detail();
@@ -201,7 +226,10 @@ public final class MainActivity extends Activity {
     }
 
     private void servers(){
-        heading("Servidores","Toque para escolher o DNS. No modo Com VPN, confirme a troca no Android.");
+        heading("Servidores",privateDns.ready() ?
+            "Troca automática ligada. Toque no servidor para testar e aplicar o DNS privado sem trocar de VPN." :
+            State.local(this) ? "Escolha o servidor do túnel local." :
+            "Toque para escolher o DNS. No modo Com VPN, confirme a troca no Android.");
         for(int i=0;i<Dns.HOSTS.length;i++){
             final int index=i;
             boolean current=i==State.index(this);
@@ -213,7 +241,11 @@ public final class MainActivity extends Activity {
             weight(r,v);space(r,8);
             r.addView(txt(current?"Escolhido":"›",current?12:25,accent,true));
             c.addView(r,-1,-2);c.setSelected(current);
-            tap(c,()->{if(index>=Dns.NEXT) edit(index);else select(index,Dns.HOSTS[index]);});
+            if(index>=Dns.NEXT && !host.isEmpty()){
+                gap(c,8);
+                c.addView(action("Editar perfil",false,()->edit(index)),-1,-2);
+            }
+            tap(c,()->{if(host.isEmpty()) edit(index);else select(index,host);});
         }
         body.addView(txt("Para perfis do Control D ou AdGuard, escolha Personalizado e informe o nome do servidor de DNS sobre TLS.",13,muted,false));
     }
@@ -237,12 +269,16 @@ public final class MainActivity extends Activity {
         dialog.show();
     }
     private void select(int i,String value){
+        if(privateDns.ready()){applyDns(i,value);return;}
+        remember(i,value);
+        if(!State.local(this) && !new State.Snapshot(this).verified) configure();
+    }
+    private void remember(int i,String value){
         SharedPreferences.Editor editor=prefs.edit().putInt(State.INDEX,i).remove(State.INFO);
         if(i>=Dns.NEXT)editor.putString("host"+i,value);
         editor.apply();
         if(State.requested(this)) State.start(this);
         jump(0);
-        if(!State.local(this) && !new State.Snapshot(this).verified) configure();
     }
     private void configure(){
         String host=State.selected(this);
@@ -329,8 +365,156 @@ public final class MainActivity extends Activity {
         });
     }
 
+    private void dnsOptions(){
+        LinearLayout card=card();
+        boolean granted=privateDns.granted();
+        boolean managed=privateDns.managed();
+        boolean enabled=privateDns.enabled();
+        Switch auto=new Switch(this);
+        auto.setText("Troca automática");
+        auto.setTextSize(16);
+        auto.setTextColor(ink);
+        auto.setMinHeight(dp(48));
+        auto.setChecked(enabled);
+        auto.setFilterTouchesWhenObscured(true);
+        auto.setEnabled(!managed);
+        card.addView(auto,-1,-2);
+        String note=managed ? "Indisponível neste perfil ou por política do administrador." :
+            !granted ? "Requer autorização pelo computador. Sem ela, a troca continua manual." :
+            enabled ? "Em Com VPN, toque no servidor para testar e aplicar. O Brisa não inicia outro túnel." :
+            "Permissão ADB presente. Ative para aplicar o servidor escolhido no modo Com VPN.";
+        card.addView(txt(note,14,muted,false));
+        auto.setOnClickListener(v->{
+            auto.setChecked(enabled);
+            if(enabled){
+                prefs.edit().putBoolean(PrivateDns.ENABLED,false).apply();
+                drawPage();
+                toast("Troca desligada. O DNS atual foi mantido.");
+            }else if(!privateDns.granted()) adbHelp();
+            else new AlertDialog.Builder(this).setTitle("Ativar troca automática?")
+                .setMessage("Ao escolher um servidor em Com VPN, o Brisa testará o acesso por TLS e poderá mudar o DNS privado do aparelho em todas as redes. A VPN continua no controle do túnel e pode impor seu próprio DNS.\n\nA permissão ADB é ampla. O Brisa só grava o modo e o nome do DNS privado. Desligar a opção não revoga a permissão.")
+                .setPositiveButton("Ativar",(d,w)->{
+                    if(privateDns.granted()&&!privateDns.managed()){
+                        prefs.edit().putBoolean(PrivateDns.ENABLED,true).apply();
+                        drawPage();
+                    }else adbHelp();
+                }).setNegativeButton("Cancelar",null).show();
+        });
+        if(!managed){
+            gap(card,11);
+            card.addView(action(granted?"Ver autorização ADB":"Como autorizar",false,this::adbHelp),-1,-2);
+        }
+        if(privateDns.saved()){
+            gap(card,10);
+            card.addView(action("Restaurar DNS anterior",false,this::confirmRestore),-1,-2);
+        }
+    }
+    private void adbHelp(){
+        boolean granted=privateDns.granted();
+        String command="adb shell pm "+(granted?"revoke ":"grant ")+getPackageName()+" "+PrivateDns.PERMISSION;
+        String how=granted ?
+            "Se quiser voltar ao DNS anterior, restaure-o primeiro. Para retirar a permissão do Brisa, use este comando no computador autorizado. O Android pode encerrar o app." :
+            "Use um computador de confiança com o Android SDK Platform-Tools. Ative a depuração USB no celular e autorize somente esse computador. Execute o comando uma vez e volte a Ajustes para ligar a troca.\n\nA permissão permite alterar configurações além do DNS. Só conceda se confiar neste APK.";
+        String after="\n\nDesligue a depuração USB ao terminar. Se o Android recusar a autorização, continue usando o modo manual.";
+        AlertDialog help=new AlertDialog.Builder(this).setTitle(granted?"Revogar autorização":"Autorizar pelo computador")
+            .setMessage(how+"\n\n"+command+after)
+            .setPositiveButton("Fechar",null)
+            .setNeutralButton("Copiar comando",(d,w)->{
+                getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Comando ADB",command));
+                toast("Comando copiado.");
+            }).show();
+        TextView text=help.findViewById(android.R.id.message);
+        if(text!=null)text.setTextIsSelectable(true);
+    }
+    private void confirmRestore(){
+        if(State.local(this)||LocalDns.alive){message("Volte ao modo Com VPN antes de restaurar.");return;}
+        if(!privateDns.granted()){adbHelp();return;}
+        new AlertDialog.Builder(this).setTitle("Restaurar o DNS anterior?")
+            .setMessage("O Brisa tentará recuperar a configuração que estava no Android antes da primeira troca. O túnel da VPN não será alterado.")
+            .setPositiveButton("Restaurar",(d,w)->{
+                try {
+                    DnsChange.Result result=privateDns.restore();
+                    if(result==DnsChange.Result.OK){
+                        drawPage();
+                        toast("DNS anterior restaurado no Android.");
+                    }else changeError(result);
+                }catch(RuntimeException e){message("Não foi possível restaurar. Confira o DNS privado nas configurações do Android.");}
+            }).setNegativeButton("Cancelar",null).show();
+    }
+    private void toast(String value){Toast.makeText(this,value,Toast.LENGTH_LONG).show();}
+    private void changeError(DnsChange.Result result){
+        if(result==DnsChange.Result.CONFLICT)
+            message("O DNS foi alterado fora do Brisa. A operação foi interrompida para preservar a escolha mais recente.");
+        else if(result==DnsChange.Result.PARTIAL)
+            message("A alteração ficou incompleta. Confira o DNS privado do Android ou use Restaurar DNS anterior em Ajustes.");
+        else message("O Android recusou a alteração. Confira a permissão em Ajustes ou use a configuração manual.");
+    }
+    private void cancelChange(){
+        if(pending!=null){
+            AlertDialog old=pending;
+            pending=null;
+            if(job!=null)job.cancel(true);
+            old.dismiss();
+        }
+    }
+    private void applyDns(int index,String host){
+        if(pending!=null)return;
+        if(!privateDns.ready()){message("Confira a permissão e o modo Com VPN.");return;}
+        final DnsChange before;
+        try{before=privateDns.read();}
+        catch(RuntimeException e){message("Este Android bloqueou a leitura do DNS privado. Use o modo manual.");return;}
+        if(new DnsChange(DnsChange.STRICT,host).same(before)){
+            remember(index,host);
+            toast("Este DNS já está salvo no Android.");
+            return;
+        }
+        final State.Snapshot previous=new State.Snapshot(this);
+        if(previous.net==null){message("Conecte-se a uma rede para testar o servidor.");return;}
+        final AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Testando "+Dns.NAMES[index])
+            .setMessage("Verificando o DNS por TLS na rede atual. O DNS anterior permanece em uso até o teste passar.")
+            .setNegativeButton("Cancelar",(d,w)->cancelChange()).setOnCancelListener(d->cancelChange()).create();
+        pending=dialog;
+        dialog.show();
+        if(job!=null)job.cancel(true);
+        job=tests.submit(()->{
+            boolean ok=false;
+            try(Dns.Channel c=new Dns.Channel(host,h->State.connect(previous.net,h))){
+                byte[] answer=c.query(Dns.probe());
+                ok=(answer[3]&15)==0 && (answer[2]&2)==0;
+            }catch(Exception ignored){}
+            final boolean success=ok;
+            handler.post(()->{
+                if(pending!=dialog)return;
+                pending=null;
+                dialog.dismiss();
+                State.Snapshot current=new State.Snapshot(this);
+                if(!previous.net.equals(current.net) || previous.vpn!=current.vpn){
+                    message("A rede ou a VPN mudou durante o teste. Tente de novo.");return;
+                }
+                if(!success){
+                    message("Não houve resposta TLS válida na porta 853. O DNS anterior foi mantido. Verifique a rede e as opções da VPN.");return;
+                }
+                try{
+                    DnsChange.Result result=privateDns.select(before,host);
+                    if(result!=DnsChange.Result.OK){changeError(result);return;}
+                }catch(RuntimeException e){
+                    message("O Android impediu a troca. Confira a permissão e o DNS privado.");return;
+                }
+                remember(index,host);
+                toast("DNS privado salvo no Android.");
+            });
+        });
+        handler.postDelayed(()->{
+            if(pending==dialog){
+                cancelChange();
+                message("O teste demorou demais. O DNS anterior foi mantido.");
+            }
+        },15000);
+    }
+
     private void options(){
-        heading("Ajustes","Controle o que acontece quando você sai do Brisa ou reinicia o celular.");
+        heading("Ajustes","Configure o DNS privado, a bateria e o início do serviço.");
+        dnsOptions();
         LinearLayout boot=card();
         Switch sw=new Switch(this);sw.setText("Início automático");sw.setTextSize(16);sw.setTextColor(ink);
         sw.setMinHeight(dp(48));sw.setChecked(prefs.getBoolean(State.BOOT,false));boot.addView(sw,-1,-2);

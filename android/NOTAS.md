@@ -1,30 +1,43 @@
-# Brisa DNS para Android 0.1.0 beta
+# Brisa DNS para Android 0.2.0 beta
 
-Primeira versão para celulares e tablets com Android 9 ou superior. O APK é universal e a interface está em português do Brasil.
+## Troca automática com VPN
 
-## Novidades
+No modo **Com VPN**, agora é possível mudar o DNS privado pelo Brisa sem abrir as configurações do Android a cada escolha. A opção é desligada por padrão. Requer uma autorização pelo computador em aparelhos compatíveis. Quem preferir pode continuar usando **Copiar e abrir**.
 
-- **Com VPN** mantém o túnel da VPN em uso. O Brisa ajuda a configurar o DNS privado do sistema e indica se o Android informa o servidor escolhido na rede ativa.
-- **DNS local** cria uma VPN local exclusiva para consultas DNS do sistema e usa DNS sobre TLS na porta 853. Esse modo é destinado a quem está sem outra VPN.
-- Seleção de Cloudflare, AdGuard DNS, Quad9, Google, Control D, NextDNS por ID ou nome completo e servidores TLS personalizados.
-- Teste de acesso ao provedor, temas claro e escuro conforme o sistema e notificação com ação para parar o serviço.
-- Opções para solicitar uso irrestrito de bateria e retomar o último serviço ativo depois de reiniciar e desbloquear o aparelho.
+- Toque em um servidor ou perfil salvo para testar a conexão por TLS na rede atual. Se o teste e a gravação forem bem-sucedidos, o Brisa salva a seleção. O modo Com VPN não cria nem substitui o túnel.
+- Os perfis NextDNS e Personalizado salvos podem ser escolhidos diretamente. Use **Editar perfil** para mudar o endereço.
+- **Restaurar DNS anterior** recupera a configuração que o Android usava antes da primeira troca. O Brisa interrompe a restauração se detectar outra alteração.
+- O indicador distingue o servidor salvo no Android do servidor informado pela rede. Não há alteração automática por inicialização, troca de rede ou reconexão da VPN.
 
-## Como usar com a X-VPN
+## Antes de instalar
 
-1. Em **Servidores**, selecione o provedor e toque em **Copiar e abrir**.
-2. Nas configurações do Android, procure **DNS privado**, escolha **Nome do host do provedor**, cole e salve.
-3. Volte ao Brisa, mantenha **Com VPN** e ligue o monitor. Em **Ajustes**, ative **Início automático** se desejar.
-4. Confira o indicador após conectar a VPN. Se o provedor ficar sem confirmação, verifique o DNS nas opções da própria VPN.
+O APK desta beta tem uma assinatura diferente da versão 0.1. Anote seus perfis, pare o serviço anterior e desinstale a versão 0.1 antes de instalar a 0.2. Os dados locais do aplicativo serão apagados. A configuração de DNS privado pertence ao sistema e pode permanecer após a desinstalação.
 
-O Android permite uma VPN ativa por perfil. Cada VPN pode impor seu resolvedor ou bloquear a porta 853. O monitor não força o DNS de aplicativos com resolvedor próprio e não certifica ausência de vazamentos. Parar o monitor não desfaz a escolha de DNS privado do sistema. Para reverter, selecione **Automático** no Android.
+## Ativação opcional
 
-## Instalação e limites da beta
+A permissão **WRITE_SECURE_SETTINGS** é ampla e permite alterar configurações sensíveis do aparelho. O Brisa usa a permissão para escrever apenas o modo e o host do DNS privado. Confira o SHA-256 do APK antes de autorizar. Não conceda a permissão se não confiar no arquivo.
 
-Baixe o APK e confira o arquivo SHA256.txt. Se necessário, autorize a instalação somente para o aplicativo que abriu o arquivo e remova essa permissão ao concluir. A assinatura é específica desta beta. Uma versão assinada com outra chave exigirá desinstalar esta versão e configurar o app novamente.
+1. Instale o APK e abra o Brisa. Em um computador de confiança, use as [Platform-Tools oficiais do Android](https://developer.android.com/tools/releases/platform-tools?hl=pt-br).
+2. Ative temporariamente a depuração USB no aparelho, conecte-o e autorize esse computador. Execute o comando abaixo na pasta das ferramentas.
 
-O modo local atende DNS padrão por UDP sobre IPv4 no endereço interno do Android, inclusive perguntas AAAA. Ele não transporta o tráfego dos demais aplicativos e não oculta o IP público. Há limitações em respostas grandes que exigem TCP local. O teste de acesso envia uma consulta para example.com ao provedor. O Brisa não armazena um histórico de consultas.
+```powershell
+.\adb.exe shell pm grant io.github.brisadns.android android.permission.WRITE_SECURE_SETTINGS
+```
 
-## Se a rede bloquear a porta 853
+3. Desative a depuração USB. No Brisa, abra **Ajustes → Troca automática**, confirme a opção, mantenha o modo **Com VPN** e escolha um provedor em **Servidores**. Não é preciso deixar o computador conectado.
 
-No modo local, se a conexão por TLS não responder, o Brisa pode tentar DNS sobre HTTPS na porta 443 do mesmo provedor. Essa opção vale para os perfis públicos predefinidos e o ID simples do NextDNS. Nomes personalizados e perfis com identificação de dispositivo permanecem em TLS. O aplicativo não redireciona consultas a outro provedor quando a rede falha, nem aceita certificados inválidos. O botão **Testar porta 853** verifica apenas o acesso direto por TLS.
+Se o fabricante ou administrador impedir a autorização, use a troca manual. Em macOS e Linux, troque `.\adb.exe` por `./adb` na pasta das ferramentas.
+
+## Como desfazer
+
+Ainda no modo **Com VPN**, use **Ajustes → Restaurar DNS anterior** antes de remover o aplicativo ou revogar a autorização. Desligar a troca impede novas alterações e mantém a seleção do sistema. Para retirar a permissão, reconecte ao computador com a depuração USB e execute o comando abaixo. Desative a depuração ao terminar.
+
+```powershell
+.\adb.exe shell pm revoke io.github.brisadns.android android.permission.WRITE_SECURE_SETTINGS
+```
+
+Se necessário, use **DNS privado → Automático** no Android para recuperar a conexão ou restaure manualmente o nome usado antes.
+
+## Compatibilidade
+
+Os testes no Android 15 usam uma segunda VPN de laboratório. A X-VPN comercial não foi testada. Uma VPN pode impor o próprio DNS, restringir a porta 853 ou não informar o servidor ao Android. Salvar o DNS privado não comprova qual resolvedor atendeu todas as consultas. Se o teste TLS falhar, o Brisa preserva a configuração anterior.

@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.github.brisadns.android" android:versionCode="1" android:versionName="0.1.0-beta">
+    package="io.github.brisadns.android" android:versionCode="2" android:versionName="0.2.0-beta">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="35"/>
+    <!-- Opcional, somente para quem conceder via ADB e ligar a troca no aplicativo. -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
