@@ -2,11 +2,11 @@
 
 Cliente DNS em português do Brasil para **Windows 10 e 11 x64** e **Android 9 ou superior**.
 
-## Android 0.1.0 beta
+## Android 0.2.0 beta
 
-**[Baixar APK universal](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/android-v0.1.0-beta/BrisaDNS-Android-0.1.0-beta.apk)** · [Notas e assinatura](https://github.com/quiet-orbit-7284/BrisaDNS/releases/tag/android-v0.1.0-beta) · [Código-fonte e guia do Android](android/)
+**[Baixar APK universal](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/android-v0.2.0-beta/BrisaDNS-Android-0.2.0-beta.apk)** · [Notas e assinatura](https://github.com/quiet-orbit-7284/BrisaDNS/releases/tag/android-v0.2.0-beta) · [Código-fonte e guia do Android](android/)
 
-Escolha um provedor e use o DNS privado do Android com sua VPN. Para usar sem outra VPN, o modo local encaminha consultas por TLS. Em Ajustes, controle o início automático e o uso de bateria.
+No modo **Com VPN**, troque o DNS privado ao escolher um servidor. A [troca automática](android/NOTAS.md#ativação-opcional) é opcional e exige autorização especial via ADB. Você pode continuar com a configuração manual. Para usar sem outra VPN, escolha **DNS local**.
 
 ## Windows
 

@@ -9,7 +9,9 @@ mkdir -p "$dest"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,gen,dex,test}
-javac -encoding UTF-8 -d "$tmp/test" src/io/github/brisadns/android/Dns.java tests/DnsTest.java tests/TlsTest.java
+javac -encoding UTF-8 -d "$tmp/test" src/io/github/brisadns/android/Dns.java tests/DnsTest.java tests/TlsTest.java \
+    src/io/github/brisadns/android/DnsChange.java tests/DnsChangeTest.java
+java -ea -cp "$tmp/test" io.github.brisadns.android.DnsChangeTest
 java -ea -cp "$tmp/test" io.github.brisadns.android.DnsTest
 keytool -genkeypair -alias teste -keystore "$tmp/test.p12" -storepass apenasTeste \
     -storetype PKCS12 -keyalg RSA -validity 1 -dname CN=dns.example -ext SAN=dns:dns.example
