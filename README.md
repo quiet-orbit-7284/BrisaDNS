@@ -1,10 +1,20 @@
 # Brisa DNS
 
-Cliente DNS para **Windows 10 e 11 x64**, em português do Brasil. Cadastre vários serviços, troque o provedor principal com um clique e acompanhe as consultas recebidas pelo Brisa.
+Cliente DNS em português do Brasil para **Windows 10 e 11 x64** e **Android 9 ou superior**.
+
+## Android 0.1.0 beta
+
+**[Baixar APK universal](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/android-v0.1.0-beta/BrisaDNS-Android-0.1.0-beta.apk)** · [Notas e assinatura](https://github.com/quiet-orbit-7284/BrisaDNS/releases/tag/android-v0.1.0-beta) · [Código-fonte e guia do Android](android/)
+
+Escolha um provedor e use o DNS privado do Android com sua VPN. Para usar sem outra VPN, o modo local encaminha consultas por TLS. Em Ajustes, controle o início automático e o uso de bateria.
+
+## Windows
+
+Cadastre vários serviços, troque o provedor principal com um clique e acompanhe as consultas recebidas pelo Brisa.
 
 **[Versões e downloads](../../releases)** · [Notas da 0.23.0 beta](NOTAS.md) · [Manual](docs/MANUAL.md) · [Jogos e VPN](JOGOS.txt) · [Compilação e testes](DESENVOLVIMENTO.md)
 
-## Brisa DNS 0.23.0 beta
+### Brisa DNS 0.23.0 beta
 
 **[Baixar para Windows x64](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/v0.23.0-beta/BrisaDNS-0.23.0-beta-Windows-x64.zip)** · [Ver lançamento e SHA-256](https://github.com/quiet-orbit-7284/BrisaDNS/releases/tag/v0.23.0-beta) · [Ver medições de RAM e CPU](https://github.com/quiet-orbit-7284/BrisaDNS/releases/download/v0.23.0-beta/DESEMPENHO.md)
 
