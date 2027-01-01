@@ -73,6 +73,7 @@ final class State {
     static void stop(Context c) {
         prefs(c).edit().putBoolean(RUN,false).remove(INFO).apply();
         c.stopService(new Intent(c,Monitor.class));
+        LocalDns.stopActive();
         c.stopService(new Intent(c,LocalDns.class));
     }
     static void fail(Context c,String msg) {

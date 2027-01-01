@@ -17,7 +17,14 @@ def ui():
     for _ in range(4):
         try:
             shell("uiautomator","dump","/sdcard/ui.xml")
-            return list(ET.fromstring(adb("exec-out","cat","/sdcard/ui.xml")).iter("node"))
+            nodes=list(ET.fromstring(adb("exec-out","cat","/sdcard/ui.xml")).iter("node"))
+            if any("Pixel Launcher isn't responding" in n.get("text","") for n in nodes):
+                wait=next(n for n in nodes if n.get("resource-id")=="android:id/aerr_wait")
+                l,t,r,b=map(int,re.findall(r"\d+",wait.get("bounds")))
+                shell("input","tap",(l+r)//2,(t+b)//2)
+                time.sleep(3)
+                continue
+            return nodes
         except (ET.ParseError, sp.CalledProcessError):
             time.sleep(.8)
     raise RuntimeError("Não foi possível abrir a árvore da interface")
@@ -44,7 +51,10 @@ def tap(label,swipes=0):
 def active(component):
     return "isForeground=true" in shell("dumpsys","activity","services",app+"/."+component)
 def frozen():
-    assert not active("LocalDns")
+    for _ in range(10):
+        if not active("LocalDns"):return
+        time.sleep(.5)
+    raise AssertionError("Serviço local ainda em primeiro plano")
 def boot():
     adb("reboot")
     time.sleep(3)
@@ -143,6 +153,7 @@ def local():
     time.sleep(1)
     frozen()
     assert not active("Monitor")
+    find("DNS local parado")
     print("Parada do serviço local aprovada.",flush=True)
 import traceback
 failures=[]

@@ -12,6 +12,16 @@ import java.util.concurrent.atomic.*;
 
 /** O único destino adicionado é o DNS sintético. Nunca há rota padrão neste túnel. */
 public final class LocalDns extends VpnService {
+    // O sistema mantém um vínculo com o VpnService enquanto existir o TUN.
+    // A atividade e o receptor de parada são executados na mesma thread principal.
+    private static LocalDns running;
+    static void stopActive() {
+        LocalDns service=running;
+        if(service!=null) {
+            service.finish();
+            service.stopSelf();
+        }
+    }
     static volatile boolean alive;
     static volatile boolean failed,https;
     static final AtomicLong answered=new AtomicLong();
@@ -19,7 +29,7 @@ public final class LocalDns extends VpnService {
     private volatile Session current;
 
     public int onStartCommand(Intent intent,int flags,int startId) {
-        if(!State.local(this)||!State.requested(this)) {stopSelf();return START_NOT_STICKY;}
+        if(!State.local(this)||!State.requested(this)) {finish();stopSelf();return START_NOT_STICKY;}
         String host=State.selected(this);
         if(current!=null && current.name.equals(host)) return START_STICKY;
         try {
@@ -40,7 +50,7 @@ public final class LocalDns extends VpnService {
             Session fresh=new Session(host,tun);
             current=fresh;
             if(old!=null) old.close();
-            https=false;failed=false;alive=true;answered.set(0);
+            https=false;failed=false;running=this;alive=true;answered.set(0);
             fresh.start();
             show("DNS local ativo · aguardando consultas");
             return START_STICKY;
@@ -59,6 +69,7 @@ public final class LocalDns extends VpnService {
     }
     private void finish() {
         Session old=current; current=null; alive=false;
+        if(running==this)running=null;
         if(old!=null) old.close();
         stopForeground(STOP_FOREGROUND_REMOVE);
     }
@@ -162,7 +173,8 @@ public final class LocalDns extends VpnService {
             ui.removeCallbacks(report);
             try {tun.close();} catch(IOException ignored) {}
             pool.shutdownNow();
-            for(Dns.Channel channel:channels) channel.close();
+            // A finalização de um socket TLS pode bloquear e deve ocorrer fora da UI.
+            new Thread(()->{for(Dns.Channel channel:channels) channel.close();},"Brisa-Encerrar").start();
         }
     }
 }
