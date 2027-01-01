@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.*;
 /** O único destino adicionado é o DNS sintético. Nunca há rota padrão neste túnel. */
 public final class LocalDns extends VpnService {
     static volatile boolean alive;
-    static volatile boolean failed;
+    static volatile boolean failed,https;
     static final AtomicLong answered=new AtomicLong();
     private final Handler ui=new Handler(Looper.getMainLooper());
     private volatile Session current;
@@ -40,7 +40,7 @@ public final class LocalDns extends VpnService {
             Session fresh=new Session(host,tun);
             current=fresh;
             if(old!=null) old.close();
-            failed=false;alive=true;answered.set(0);
+            https=false;failed=false;alive=true;answered.set(0);
             fresh.start();
             show("DNS local ativo · aguardando consultas");
             return START_STICKY;
@@ -75,6 +75,7 @@ public final class LocalDns extends VpnService {
             new ArrayBlockingQueue<>(48),new ThreadPoolExecutor.AbortPolicy());
         final Set<Dns.Channel> channels=Collections.newSetFromMap(new ConcurrentHashMap<>());
         final ThreadLocal<Dns.Channel> worker=new ThreadLocal<>();
+        volatile long useHttpsUntil;
         final AtomicLong lastNotice=new AtomicLong(-6000);
         volatile boolean closed;
         Session(String host,ParcelFileDescriptor fd) {
@@ -107,17 +108,37 @@ public final class LocalDns extends VpnService {
             if(closed) return;
             Dns.Channel c=worker.get();
             if(c==null) {
-                c=new Dns.Channel(name,host->State.connect(null,host,LocalDns.this));
+                // O UID do Brisa já está fora deste túnel por addDisallowedApplication.
+                // O socket segue a rede do sistema, sem depender de um descritor ainda não aberto.
+                c=new Dns.Channel(name,host->State.connect(null,host));
                 worker.set(c);channels.add(c);
             }
             if(closed) {c.close();return;}
             try {
-                byte[] response=c.query(q);
+                String endpoint=Dns.doh(name);
+                byte[] response=null;
+                if(endpoint==null || SystemClock.elapsedRealtime()>=useHttpsUntil) {
+                    try { response=c.query(q); }
+                    catch(javax.net.ssl.SSLException | java.net.ProtocolException bad) {throw bad;}
+                    catch(IOException unavailable) {
+                        if(endpoint==null || closed)throw unavailable;
+                        useHttpsUntil=SystemClock.elapsedRealtime()+120000;
+                    }
+                }
+                boolean byHttps=response==null;
+                if(byHttps) {
+                    if(closed) return;
+                    response=Dns.https(endpoint,q);
+                }
                 if(closed) return;
                 send(ip,response.length<=4068 ? response : Dns.error(q,true));
                 long count=answered.incrementAndGet();
-                if(count==1 || failed) status(false);
+                boolean changed=https!=byHttps;
+                https=byHttps;
+                if(count==1 || failed || changed) status(false);
             } catch(IOException|RuntimeException e) {
+                if(closed) return;
+                if(!failed) android.util.Log.w("BrisaDNS","Falha no transporte: "+e.getClass().getSimpleName());
                 c.reset(); send(ip,Dns.error(q,false));
                 if(!failed) status(true);
             }
@@ -134,7 +155,7 @@ public final class LocalDns extends VpnService {
             });
         }
         final Runnable report=()->{
-            if(current==this) show(failed ? "Falha na consulta DNS · confira o provedor" : "DNS local · respondendo por TLS");
+            if(current==this) show(failed ? "Falha na consulta DNS · confira o provedor" : (https ? "DNS local · respondendo por HTTPS" : "DNS local · respondendo por TLS"));
         };
         void close() {
             closed=true;

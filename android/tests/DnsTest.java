@@ -11,6 +11,10 @@ public class DnsTest {
         check(Dns.host("  A2b456 ",true).equals("a2b456.dns.nextdns.io"));
         check(Dns.host("dns.nextdns.io.bad",true).isEmpty());
         check(Dns.host("android-a2b456.dns.nextdns.io",true).equals("android-a2b456.dns.nextdns.io"));
+        check(Dns.doh("dns.quad9.net").equals("https://dns.quad9.net/dns-query"));
+        check(Dns.doh("dns.quad9.net.outro.test")==null);
+        check(Dns.doh("a2b456.dns.nextdns.io").equals("https://dns.nextdns.io/a2b456"));
+        check(Dns.doh("device-a2b456.dns.nextdns.io")==null);
         byte[] query=Dns.probe();
         byte[] err=Dns.error(query,false);
         check(Dns.matches(query,err) && (err[3]&15)==2);

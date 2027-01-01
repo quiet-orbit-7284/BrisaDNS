@@ -180,7 +180,7 @@ public final class MainActivity extends Activity {
         service=action("",State.local(this),this::toggle);
         server.addView(service,-1,-2);
         LinearLayout check=card();label(check,"Teste do provedor","Envia uma consulta de example.com por TLS. O teste verifica o acesso ao servidor, sem comprovar o DNS de outros apps.");
-        gap(check,12);check.addView(action("Testar acesso",false,this::probe),-1,-2);
+        gap(check,12);check.addView(action("Testar porta 853",false,this::probe),-1,-2);
         testResult=txt("",14,muted,false);testResult.setVisibility(View.GONE);check.addView(testResult);
         gap(body,2);body.addView(txt("Bateria e início automático ficam em Ajustes.",13,muted,false));
     }
@@ -191,11 +191,11 @@ public final class MainActivity extends Activity {
         boolean alive=local?LocalDns.alive:Monitor.alive;
         String info=prefs.getString(State.INFO,"");
         String title=local ? (alive?(LocalDns.failed?"Falha no DNS":"DNS local ativo"):"DNS local parado") : s.title();
-        String description=local ? (alive?(LocalDns.failed ? "Não foi possível consultar o provedor por TLS. Confira a rede e o servidor." :
+        String description=local ? (alive?(LocalDns.failed ? "Não foi possível consultar o provedor. Confira a rede e o servidor." :
                 "Consultas respondidas nesta sessão · "+LocalDns.answered.get()):"Autorize o túnel local para usar o servidor escolhido sem outra VPN.") : s.detail();
         status.setText(title);summary.setText(info.isEmpty()?description:info);
         line.setText((!s.connected?"Sem rede":s.vpn?"VPN detectada":"Rede padrão")+"   ·   "+
-            (local?"TLS / 853":alive?"Monitor ligado":"Monitor parado"));
+            (local?(LocalDns.https && alive?"HTTPS / 443":"TLS / 853"):alive?"Monitor ligado":"Monitor parado"));
         service.setText((alive||State.requested(this))?(local?"Desligar DNS local":"Parar monitor"):
             (local?"Ligar DNS local":"Monitorar em segundo plano"));
     }
@@ -318,7 +318,7 @@ public final class MainActivity extends Activity {
         job=tests.submit(()->{
             long start=SystemClock.elapsedRealtime();
             String msg;
-            try(Dns.Channel c=new Dns.Channel(name,h->State.connect(network,h,null))){
+            try(Dns.Channel c=new Dns.Channel(name,h->State.connect(network,h))){
                 if(network==null)throw new java.io.IOException();
                 byte[] a=c.query(Dns.probe());
                 msg=(a[3]&15)==0 ? "Resposta por TLS em "+(SystemClock.elapsedRealtime()-start)+" ms, incluindo a conexão."

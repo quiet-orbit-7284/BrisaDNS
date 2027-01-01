@@ -109,17 +109,16 @@ final class State {
             .addAction(new Notification.Action.Builder((android.graphics.drawable.Icon)null,
                 local ? "Desligar DNS local":"Parar monitor",stop).build()).build();
     }
-    static Socket connect(Network network,String name,VpnService vpn) throws IOException {
+    static Socket connect(Network network,String name) throws IOException {
         // A sondagem usa a mesma rede que o app, inclusive a VPN do usuário.
         InetAddress[] ips=network==null ? InetAddress.getAllByName(name) : network.getAllByName(name);
         int count=0;
         for(InetAddress ip:ips) {
-            if(++count>4) break;
+            if(++count>2) break;
             Socket s=new Socket();
             try {
                 if(network!=null) network.bindSocket(s);
-                if(vpn!=null && !vpn.protect(s)) throw new IOException();
-                s.connect(new InetSocketAddress(ip,853),2600);
+                s.connect(new InetSocketAddress(ip,853),1500);
                 s.setTcpNoDelay(true);
                 return s;
             } catch(IOException e) {s.close();}

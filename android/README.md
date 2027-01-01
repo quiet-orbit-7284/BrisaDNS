@@ -57,3 +57,7 @@ A validação em emulador não cobre as restrições de fabricantes, o comportam
 - [DNS privado do Android](https://support.google.com/android/answer/9654714?hl=pt-BR)
 - [Informações da rede ativa](https://developer.android.com/reference/android/net/LinkProperties)
 - [Economia de bateria e exceções](https://developer.android.com/training/monitoring-device-state/doze-standby)
+
+## Se a rede bloquear a porta 853
+
+No modo local, se a conexão por TLS não responder, o Brisa pode tentar DNS sobre HTTPS na porta 443 do mesmo provedor. Essa opção vale para os perfis públicos predefinidos e o ID simples do NextDNS. Nomes personalizados e perfis com identificação de dispositivo permanecem em TLS. O aplicativo não redireciona consultas a outro provedor quando a rede falha, nem aceita certificados inválidos. O botão **Testar porta 853** verifica apenas o acesso direto por TLS.

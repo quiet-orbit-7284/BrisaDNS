@@ -128,7 +128,15 @@ def local():
     tap("android:id/button1")
     time.sleep(2)
     assert active("LocalDns")
-    find("DNS local ativo")
+    for _ in range(5):
+        nodes=ui()
+        result=[n.get("text","") for n in nodes if "Consultas respondidas" in n.get("text","")]
+        if result and int(result[0].split()[-1])>0:
+            print("DNS no túnel validado",result[0], [n.get("text") for n in nodes if "/" in n.get("text","")],flush=True)
+            break
+        time.sleep(2)
+    else:
+        raise AssertionError("Nenhuma resposta TLS ou HTTPS no túnel")
     assert "192.0.2.53" in shell("dumpsys","connectivity")
     print("Consentimento, serviço local e rota DNS verificados.",flush=True)
     tap("Desligar DNS local",1)
@@ -147,6 +155,6 @@ for case in (run,other_vpn,local):
         print("Estado da tela",[(n.get("text"),n.get("resource-id")) for n in ui() if n.get("text")], flush=True)
         print(shell("dumpsys","activity","services",app)[:800],flush=True)
         shell("input","keyevent",3)
-print(shell("logcat","-d","-s","AndroidRuntime:E")[-1100:])
+print(shell("logcat","-d","-s","AndroidRuntime:E","BrisaDNS:W")[-1100:])
 if failures:
     raise AssertionError(failures)

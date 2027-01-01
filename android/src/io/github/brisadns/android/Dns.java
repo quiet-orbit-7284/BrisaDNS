@@ -83,6 +83,46 @@ final class Dns {
         return out;
     }
 
+    // Somente endpoints conhecidos, com o mesmo perfil do provedor selecionado.
+    static String doh(String name) {
+        if(name.equals(HOSTS[0]))return "https://cloudflare-dns.com/dns-query";
+        if(name.equals(HOSTS[1]) || name.equals(HOSTS[2]) || name.equals(HOSTS[3]))
+            return "https://"+name+"/dns-query";
+        if(name.equals(HOSTS[4]))return "https://freedns.controld.com/p2";
+        if(name.matches("[a-z0-9]{6}[.]dns[.]nextdns[.]io"))return "https://dns.nextdns.io/"+name.substring(0,6);
+        return null;
+    }
+    static byte[] https(String endpoint,byte[] q) throws IOException {
+        HttpsURLConnection con=(HttpsURLConnection)new URL(endpoint).openConnection();
+        try {
+            con.setConnectTimeout(3100);con.setReadTimeout(4100);
+            con.setUseCaches(false);con.setInstanceFollowRedirects(false);
+            con.setRequestMethod("POST");con.setDoOutput(true);
+            con.setRequestProperty("Content-Type","application/dns-message");
+            con.setRequestProperty("Accept","application/dns-message");
+            con.setRequestProperty("Accept-Encoding","identity");
+            con.setFixedLengthStreamingMode(q.length);
+            byte[] message=q.clone();put(message,0,0);
+            try(OutputStream out=con.getOutputStream()){out.write(message);}
+            if(con.getResponseCode()!=200)throw new ProtocolException();
+            String type=con.getContentType();
+            if(type==null || !type.split(";",2)[0].trim().equalsIgnoreCase("application/dns-message")
+                    || con.getContentLength()>65535)throw new ProtocolException();
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream(512);
+            try(InputStream input=con.getInputStream()){
+                byte[] part=new byte[2048];
+                for(int n;(n=input.read(part))!=-1;){
+                    if(bytes.size()+n>65535)throw new ProtocolException();
+                    bytes.write(part,0,n);
+                }
+            }
+            byte[] a=bytes.toByteArray();
+            if(!matches(message,a)) throw new ProtocolException();
+            put(a,0,get(q,0));
+            return a;
+        } finally { con.disconnect(); }
+    }
+
     interface Dial { Socket open(String host) throws IOException; }
     static final class Channel implements Closeable {
         final String name;

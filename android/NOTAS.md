@@ -24,3 +24,7 @@ O Android permite uma VPN ativa por perfil. Cada VPN pode impor seu resolvedor o
 Baixe o APK e confira o arquivo SHA256.txt. Se necessário, autorize a instalação somente para o aplicativo que abriu o arquivo e remova essa permissão ao concluir. A assinatura é específica desta beta. Uma versão assinada com outra chave exigirá desinstalar esta versão e configurar o app novamente.
 
 O modo local atende DNS padrão por UDP sobre IPv4 no endereço interno do Android, inclusive perguntas AAAA. Ele não transporta o tráfego dos demais aplicativos e não oculta o IP público. Há limitações em respostas grandes que exigem TCP local. O teste de acesso envia uma consulta para example.com ao provedor. O Brisa não armazena um histórico de consultas.
+
+## Se a rede bloquear a porta 853
+
+No modo local, se a conexão por TLS não responder, o Brisa pode tentar DNS sobre HTTPS na porta 443 do mesmo provedor. Essa opção vale para os perfis públicos predefinidos e o ID simples do NextDNS. Nomes personalizados e perfis com identificação de dispositivo permanecem em TLS. O aplicativo não redireciona consultas a outro provedor quando a rede falha, nem aceita certificados inválidos. O botão **Testar porta 853** verifica apenas o acesso direto por TLS.
